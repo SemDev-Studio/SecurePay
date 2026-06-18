@@ -1,5 +1,5 @@
 -- SecurePay Database Schema
--- Apply with: turso db shell securepay < schema.sql
+-- Apply to Cloudflare D1 with Wrangler (see dashboard README).
 
 CREATE TABLE IF NOT EXISTS dealers (
   id          TEXT PRIMARY KEY,
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   locked_by_dealer        INTEGER NOT NULL DEFAULT 0,
   down_payment            INTEGER NOT NULL,
   term_days               INTEGER NOT NULL,
-  currency_code           TEXT NOT NULL DEFAULT 'KES',
+  currency_code           TEXT NOT NULL DEFAULT 'GHS',
   created_at              INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at              INTEGER NOT NULL DEFAULT (unixepoch())
 );
@@ -76,6 +76,12 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at      INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
+
+CREATE TABLE IF NOT EXISTS hmac_nonces (
+  nonce           TEXT PRIMARY KEY,
+  created_at      INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS provisioning_tokens (
   id              TEXT PRIMARY KEY,
   account_id      TEXT NOT NULL REFERENCES accounts(id),
@@ -103,6 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_lock_events_account ON lock_events(account_id);
 CREATE INDEX IF NOT EXISTS idx_prov_code ON provisioning_tokens(activation_code);
 CREATE INDEX IF NOT EXISTS idx_prov_device ON provisioning_tokens(device_id);
 CREATE INDEX IF NOT EXISTS idx_prov_status ON provisioning_tokens(status);
+CREATE INDEX IF NOT EXISTS idx_hmac_nonces_created_at ON hmac_nonces(created_at);
 
 -- Seed plans
 INSERT OR IGNORE INTO plans (id, name, term_days, total_amount, daily_rate, min_down_payment) VALUES
@@ -112,4 +119,4 @@ INSERT OR IGNORE INTO plans (id, name, term_days, total_amount, daily_rate, min_
 
 -- Seed demo dealer (password: "dealer123" — bcrypt hash)
 INSERT OR IGNORE INTO dealers (id, name, email, phone, password) VALUES
-  ('dealer-demo-001', 'Demo Dealer', 'dealer@securepay.io', '+254700000001', '$2b$10$PXxK0hfGIKWvEk3C62eJqOHMRHeM1TODgc3QoevbSYS8jTlbulrb.');
+  ('dealer-demo-001', 'Demo Dealer', 'dealer@securepay.io', '+233200000001', '$2b$10$PXxK0hfGIKWvEk3C62eJqOHMRHeM1TODgc3QoevbSYS8jTlbulrb.');
