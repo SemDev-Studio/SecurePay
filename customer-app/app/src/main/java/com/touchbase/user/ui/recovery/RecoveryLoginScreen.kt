@@ -1,5 +1,6 @@
 package com.touchbase.user.ui.recovery
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -159,7 +160,7 @@ fun RecoveryLoginScreen(
                     }
                 },
                 enabled = !loading && accountNumber.length >= 8 && pin.length >= 6 && cleanImei.length == 15,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald)
             ) {

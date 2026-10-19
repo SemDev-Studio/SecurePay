@@ -18,7 +18,11 @@ data class RecordPaymentRequest(
     val accountId: String,
     val amount: Int,
     val method: String,
-    val reference: String? = null
+    val reference: String? = null,
+    /** Exactly-once key generated per payment form; retries credit once. */
+    val idempotencyKey: String? = null,
+    /** True only after the agent confirms a near-identical payment is a separate one. */
+    val confirmDuplicate: Boolean = false
 )
 
 @Serializable

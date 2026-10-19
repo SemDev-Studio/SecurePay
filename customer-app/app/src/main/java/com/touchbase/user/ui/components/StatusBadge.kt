@@ -58,7 +58,9 @@ fun StatusBadge(
             text = "  ${statusLabel(status)}",
             color = color,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

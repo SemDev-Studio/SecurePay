@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
@@ -59,7 +61,13 @@ import com.touchbase.agent.data.model.AccountStatus
 import com.touchbase.agent.data.model.LedgerEntry
 import com.touchbase.agent.data.model.formatAmount
 import com.touchbase.agent.data.remote.SecurePayRepository
+import com.touchbase.agent.ui.components.EmptyState
+import com.touchbase.agent.ui.components.HeroCardShape
+import com.touchbase.agent.ui.components.LabelValueRow
+import com.touchbase.agent.ui.components.ListCardShape
+import com.touchbase.agent.ui.components.LoadingState
 import com.touchbase.agent.ui.components.SecurePayBottomNavBar
+import com.touchbase.agent.ui.components.SectionHeader
 import com.touchbase.agent.ui.theme.SecurePayAgentTheme
 import com.touchbase.agent.ui.theme.isLight
 import kotlinx.coroutines.async
@@ -211,7 +219,7 @@ fun LedgerScreen(
         containerColor = backgroundColor,
         topBar = {
             TopAppBar(
-                title = { Text("Payment Ledger", color = MaterialTheme.colorScheme.onBackground) },
+                title = { Text("Payment Ledger", color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = backgroundColor,
                     scrolledContainerColor = backgroundColor
@@ -229,109 +237,139 @@ fun LedgerScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("Collections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatAmount(totalCollected), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                        Box(
-                            modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    LinearProgressIndicator(
-                        progress = if (totalCollected > 0) (mobileMoneyCollected.toFloat() / totalCollected.toFloat()).coerceIn(0f, 1f) else 0f,
-                        modifier = Modifier.fillMaxWidth().height(7.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surface
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        val customerWord = if (groups.size == 1) "customer" else "customers"
-                        val paymentWord = if (filteredEntries.size == 1) "payment" else "payments"
-                        Text("${groups.size} $customerWord · ${filteredEntries.size} $paymentWord", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Mobile money ${formatAmount(mobileMoneyCollected)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp)
-            ) {
-                val filters = listOf(
-                    null to "All",
-                    "MOBILE_MONEY" to "Mobile Money",
-                    "CASH" to "Cash",
-                    "BANK" to "Bank"
+            item(key = "summary") {
+                CollectionsSummaryCard(
+                    totalCollected = totalCollected,
+                    mobileMoneyCollected = mobileMoneyCollected,
+                    customerCount = groups.size,
+                    paymentCount = filteredEntries.size
                 )
-                filters.forEach { (filterValue, label) ->
-                    val isSelected = methodFilter == filterValue
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { methodFilter = filterValue },
-                        label = { Text(label, color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                        shape = RoundedCornerShape(360.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            selectedContainerColor = MaterialTheme.colorScheme.primary
-                        )
+            }
+
+            item(key = "filters") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp)
+                ) {
+                    val filters = listOf(
+                        null to "All",
+                        "MOBILE_MONEY" to "Mobile Money",
+                        "CASH" to "Cash",
+                        "BANK" to "Bank"
                     )
+                    filters.forEach { (filterValue, label) ->
+                        val isSelected = methodFilter == filterValue
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { methodFilter = filterValue },
+                            label = {
+                                Text(
+                                    text = label,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            },
+                            shape = RoundedCornerShape(360.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
                 }
             }
 
-            if (isLoading) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            when {
+                isLoading -> item(key = "loading") {
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                        LoadingState(message = "Loading payments…")
+                    }
                 }
-            } else if (error != null) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(error ?: "Error", color = MaterialTheme.colorScheme.error)
+                error != null -> item(key = "error") {
+                    EmptyState(
+                        icon = Icons.Filled.ErrorOutline,
+                        title = "Couldn't load the ledger",
+                        message = error
+                    )
                 }
-            } else if (groups.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Filled.Receipt, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("No payments recorded", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                groups.isEmpty() -> item(key = "empty") {
+                    EmptyState(
+                        icon = Icons.Filled.Receipt,
+                        title = "No payments recorded",
+                        message = if (methodFilter == null) "Collected payments will show up here." else "No payments match this filter."
+                    )
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                else -> {
+                    item(key = "header") {
+                        SectionHeader(
+                            title = "By customer",
+                            trailing = "${groups.size} ${if (groups.size == 1) "customer" else "customers"}",
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                        )
+                    }
                     items(groups, key = { it.accountId.ifBlank { it.customerName } }) { group ->
                         CustomerLedgerRow(group = group, onClick = { onCustomerClick(group.accountId) })
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CollectionsSummaryCard(
+    totalCollected: Int,
+    mobileMoneyCollected: Int,
+    customerCount: Int,
+    paymentCount: Int
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = HeroCardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Collections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = formatAmount(totalCollected),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            LinearProgressIndicator(
+                progress = if (totalCollected > 0) (mobileMoneyCollected.toFloat() / totalCollected.toFloat()).coerceIn(0f, 1f) else 0f,
+                modifier = Modifier.fillMaxWidth().height(8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surface
+            )
+            val customerWord = if (customerCount == 1) "customer" else "customers"
+            val paymentWord = if (paymentCount == 1) "payment" else "payments"
+            LabelValueRow(label = "Activity", value = "$customerCount $customerWord · $paymentCount $paymentWord")
+            LabelValueRow(label = "Via mobile money", value = formatAmount(mobileMoneyCollected), valueColor = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -355,7 +393,7 @@ private fun CustomerLedgerRow(group: CustomerLedgerGroup, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(18.dp),
+        shape = ListCardShape,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -363,44 +401,61 @@ private fun CustomerLedgerRow(group: CustomerLedgerGroup, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = group.customerName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (group.hasAccount) group.displayStatusText() else "${group.paymentCount} ${if (group.paymentCount == 1) "payment" else "payments"}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = tint
-                            )
-                            if (group.hasAccount) {
-                                Text("·", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(
-                                    text = "${group.paymentCount} ${if (group.paymentCount == 1) "payment" else "payments"}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = group.customerName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = formatAmount(group.totalCollected),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val paymentsText = "${group.paymentCount} ${if (group.paymentCount == 1) "payment" else "payments"}"
+                    if (group.hasAccount) {
                         Text(
-                            text = formatAmount(group.totalCollected),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            text = group.displayStatusText(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tint,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Text(
-                            text = "Last ${formatRelative(group.lastPaymentEpoch)}",
+                            text = "  ·  ",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
+                    Text(
+                        text = paymentsText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Last ${formatRelative(group.lastPaymentEpoch)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
 
                 if (group.hasAccount) {
@@ -410,17 +465,23 @@ private fun CustomerLedgerRow(group: CustomerLedgerGroup, onClick: () -> Unit) {
                         color = if (group.remainingBalance <= 0) SuccessGreen else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surface
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "${formatAmount(group.amountPaid)} of ${formatAmount(group.totalLoan)} paid",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "$percent%",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = tint
+                            color = tint,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

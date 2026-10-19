@@ -1,6 +1,7 @@
 package com.touchbase.user.ui.release
 
 
+import androidx.compose.foundation.layout.heightIn
 import com.touchbase.user.ui.components.ButtonText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ fun ReleaseApprovedScreen(
             Button(
                 onClick = { uninstallArmed = true },
                 enabled = managementReleased && !uninstallArmed,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -124,7 +125,7 @@ fun ReleaseApprovedScreen(
                 Spacer(Modifier.height(10.dp))
                 Button(
                     onClick = onUninstall,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFD32F2F),

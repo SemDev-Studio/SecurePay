@@ -38,17 +38,28 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
       const required = Number(sub.down_payment ?? 0) || 0;
       const paid = Number(sub.amount_paid) || 0;
       await db.batch([
-        db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=?").bind(locals.dealer.id, now, now, note, params.id),
+        db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=? AND status='pending'").bind(locals.dealer.id, now, now, note, params.id),
         ...(required > 0 && paid >= required && sub.down_payment_status !== 'confirmed'
           ? [db.prepare("UPDATE accounts SET down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=? WHERE id=?").bind(locals.dealer.id, now, now, sub.account_id)]
           : [])
       ]);
     } else {
+      // Exactly-once: two admins (or a double click) confirming at the same
+      // time must credit the cash once. The payment insert is gated on the
+      // submission still being pending, and the balance update on that insert.
+      const paymentId = uuidv4();
       await db.batch([
-        db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=?").bind(locals.dealer.id, now, now, note, params.id),
-        db.prepare("UPDATE accounts SET amount_paid = amount_paid + ?, down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=? WHERE id=?").bind(amount, locals.dealer.id, now, now, sub.account_id),
-        db.prepare("INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at) VALUES (?, ?, ?, 'cash', ?, ?, ?)").bind(uuidv4(), sub.account_id, amount, `Down payment confirmed (${sub.imei})`, locals.dealer.id, now)
+        db.prepare(`INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at)
+                    SELECT ?, ?, ?, 'cash', ?, ?, ?
+                     WHERE EXISTS (SELECT 1 FROM down_payment_submissions WHERE id = ? AND status = 'pending')`)
+          .bind(paymentId, sub.account_id, amount, `Down payment confirmed (${sub.imei})`, locals.dealer.id, now, params.id),
+        db.prepare(`UPDATE accounts SET amount_paid = amount_paid + ?, down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=?
+                     WHERE id=? AND EXISTS (SELECT 1 FROM payments WHERE id = ?)`)
+          .bind(amount, locals.dealer.id, now, now, sub.account_id, paymentId),
+        db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=? AND status='pending'").bind(locals.dealer.id, now, now, note, params.id)
       ]);
+      const credited = await db.prepare('SELECT 1 AS ok FROM payments WHERE id = ?').bind(paymentId).first();
+      if (!credited) return errorResponse('Submission was already processed', 409);
     }
     await logActivity(db, { actor: locals.dealer!, action: 'DOWN_PAYMENT_CONFIRMED', details: `Confirmed GHS ${(amount/100).toFixed(2)} for ${sub.imei}`, accountId: sub.account_id, imei: sub.imei });
     // Notify agent

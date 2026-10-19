@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +50,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -56,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.touchbase.agent.data.model.Account
 import com.touchbase.agent.data.model.formatAmount
 import com.touchbase.agent.data.remote.SecurePayRepository
+import com.touchbase.agent.ui.components.ButtonText
 import com.touchbase.agent.ui.theme.Gold
 import com.touchbase.agent.ui.theme.VividCrimson
 import kotlinx.coroutines.delay
@@ -153,14 +157,19 @@ fun AgentPayWithMoMoDialog(
                             "Pay with MoMo",
                             color = onSurface,
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             account.customerName,
                             color = onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Filled.Close, contentDescription = "Close", tint = onSurfaceVariant)
                     }
@@ -170,12 +179,13 @@ fun AgentPayWithMoMoDialog(
                     MomoStep.FORM -> {
                         // Balance card
                         Card(
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = surfaceVariant)
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = surfaceVariant),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     "Remaining balance",
@@ -185,8 +195,10 @@ fun AgentPayWithMoMoDialog(
                                 Text(
                                     formatAmount(account.remainingBalance),
                                     color = onSurface,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -305,13 +317,13 @@ fun AgentPayWithMoMoDialog(
                                     }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Gold,
                                 contentColor = Color(0xFF0B0B0C)
                             )
-                        ) { Text("Charge MoMo", fontWeight = FontWeight.Bold) }
+                        ) { ButtonText("Charge MoMo", fontWeight = FontWeight.Bold) }
                     }
 
                     MomoStep.PROCESSING -> ProcessingBlock(
@@ -377,20 +389,20 @@ fun AgentPayWithMoMoDialog(
                                             }.onFailure { error = it.message }
                                         }
                                     },
-                                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                                     shape = RoundedCornerShape(14.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = Gold,
                                         contentColor = Color(0xFF0B0B0C)
                                     )
-                                ) { Text("Submit OTP", fontWeight = FontWeight.Bold) }
+                                ) { ButtonText("Submit OTP", fontWeight = FontWeight.Bold) }
                                 OutlinedButton(
                                     onClick = {
                                         step = MomoStep.FORM; otp = ""; error = null
                                     },
-                                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
                                     shape = RoundedCornerShape(14.dp)
-                                ) { Text("Cancel") }
+                                ) { ButtonText("Cancel") }
                             }
                         }
                     }
@@ -406,13 +418,13 @@ fun AgentPayWithMoMoDialog(
                         )
                         Button(
                             onClick = onPaymentRecorded,
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Gold,
                                 contentColor = Color(0xFF0B0B0C)
                             )
-                        ) { Text("Done", fontWeight = FontWeight.Bold) }
+                        ) { ButtonText("Done", fontWeight = FontWeight.Bold) }
                     }
 
                     MomoStep.FAILED -> {
@@ -425,24 +437,25 @@ fun AgentPayWithMoMoDialog(
                             onSurfaceVariant = onSurfaceVariant
                         )
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             OutlinedButton(
                                 onClick = {
                                     step = MomoStep.FORM; otp = ""; error = null
                                 },
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
-                            ) { Text("Try again") }
+                            ) { ButtonText("Try again") }
                             Button(
                                 onClick = onDismiss,
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = surfaceVariant,
                                     contentColor = onSurface
                                 )
-                            ) { Text("Close") }
+                            ) { ButtonText("Close") }
                         }
                     }
                 }
@@ -469,12 +482,14 @@ private fun ProcessingBlock(
                 "Waiting for MoMo…",
                 color = onSurface,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
             )
             Text(
                 text.ifBlank { "Customer must approve the prompt on their phone." },
                 color = onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -516,12 +531,14 @@ private fun ResultBlock(
                 title,
                 color = onSurface,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center
             )
             Text(
                 subtitle,
                 color = onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -533,7 +550,7 @@ private fun QuickChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontWeight = FontWeight.SemiBold) },
+        label = { Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) },
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surface,
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -566,7 +583,10 @@ private fun ProviderChip(
                 label,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
         },
         modifier = modifier,

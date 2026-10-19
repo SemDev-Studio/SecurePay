@@ -1,5 +1,10 @@
 package com.touchbase.agent.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -47,6 +52,7 @@ import java.io.ByteArrayOutputStream
  * KYC photo picker with camera + gallery sources and an inline preview.
  * Used on the customer detail screen when editing verification photos.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KycPhotoSelector(
     label: String,
@@ -133,7 +139,7 @@ fun KycPhotoSelector(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (base64 != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -152,9 +158,10 @@ fun KycPhotoSelector(
                     Text("Please attach photo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
 
-                Row(
+                FlowRow(
                     modifier = Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilledTonalButton(
                         onClick = {
@@ -166,7 +173,8 @@ fun KycPhotoSelector(
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
                             }
                         },
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.heightIn(min = 34.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -179,14 +187,16 @@ fun KycPhotoSelector(
                     }
                     FilledTonalButton(
                         onClick = { galleryLauncher.launch("image/*") },
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier.heightIn(min = 34.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         ButtonText("Gallery", style = MaterialTheme.typography.labelSmall)
                     }
                     if (base64 != null) {
                         FilledTonalButton(
                             onClick = { onPhotoSelected(null) },
-                            modifier = Modifier.height(34.dp),
+                            modifier = Modifier.heightIn(min = 34.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer

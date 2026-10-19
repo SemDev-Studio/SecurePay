@@ -1,5 +1,7 @@
 package com.touchbase.agent.ui.enrollment.steps
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -223,7 +225,7 @@ fun ConsentStep(
                 onClick = { showSignaturePad = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(4.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -258,7 +260,10 @@ fun ConsentStep(
                             "Device Financing Agreement",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     Text(
@@ -373,9 +378,11 @@ private fun SignatureSheet(
                         "Customer signature",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = { strokes.clear() },
                         enabled = strokes.isNotEmpty() || activeStroke != null
@@ -387,7 +394,9 @@ private fun SignatureSheet(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                             },
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -406,7 +415,7 @@ private fun SignatureSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("DONE", fontWeight = FontWeight.Bold)
+                        Text("DONE", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
 

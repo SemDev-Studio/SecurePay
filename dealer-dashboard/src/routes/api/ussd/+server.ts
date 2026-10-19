@@ -446,7 +446,7 @@ async function handleStep(
             const amt = Number((otpRes as any).amount || existing.amount || session.amount_pesewas || 0);
             if (amt > 0) {
               const { paymentId } = await applyPayment({ db, accountId: String(account.id), amount: amt, method: 'MOBILE_MONEY', reference: `paystack:${reference}`, recordedBy: 'ussd', env: platform?.env });
-              await db.prepare(`UPDATE paystack_transactions SET status='success', payment_id=?, updated_at=unixepoch() WHERE reference=?`).bind(paymentId, reference).run();
+              await db.prepare(`UPDATE paystack_transactions SET status='success', payment_id=COALESCE(payment_id, ?), updated_at=unixepoch() WHERE reference=?`).bind(paymentId, reference).run();
             }
           } else if (!existing && session.amount_pesewas) {
             // No paystack_transactions row (should not happen) — still credit the account directly.
@@ -499,7 +499,7 @@ async function handleStep(
           const amt = Number((verified as any).amount || existing.amount || session.amount_pesewas || 0);
           if (amt > 0) {
             const { paymentId } = await applyPayment({ db, accountId: String(account.id), amount: amt, method: 'MOBILE_MONEY', reference: `paystack:${reference}`, recordedBy: 'ussd', env: platform?.env });
-            await db.prepare(`UPDATE paystack_transactions SET status='success', payment_id=?, updated_at=unixepoch() WHERE reference=?`).bind(paymentId, reference).run();
+            await db.prepare(`UPDATE paystack_transactions SET status='success', payment_id=COALESCE(payment_id, ?), updated_at=unixepoch() WHERE reference=?`).bind(paymentId, reference).run();
           }
         } else if (!existing && session.amount_pesewas) {
           await applyPayment({ db, accountId: String(account.id), amount: Number(session.amount_pesewas), method: 'MOBILE_MONEY', reference: `paystack:${reference}`, recordedBy: 'ussd', env: platform?.env });

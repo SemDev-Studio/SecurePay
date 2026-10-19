@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextOverflow
+import com.touchbase.agent.ui.components.EmptyState
+import com.touchbase.agent.ui.components.LoadingState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -200,7 +207,7 @@ fun InventoryScreen(
         containerColor = backgroundColor,
         topBar = {
             TopAppBar(
-                title = { Text("Inventory", color = MaterialTheme.colorScheme.onBackground) },
+                title = { Text("Inventory", color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
                     if (canAddDevices) {
                         IconButton(
@@ -239,35 +246,41 @@ fun InventoryScreen(
     ) { innerPadding ->
         if (isLoading) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CircularProgressIndicator()
+                LoadingState(message = "Loading inventory…")
             }
             return@Scaffold
         }
 
         if (error != null) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(error ?: "Error", color = MaterialTheme.colorScheme.error)
+                EmptyState(
+                    icon = Icons.Filled.Warning,
+                    title = "Couldn't load inventory",
+                    message = error ?: "Error"
+                )
             }
             return@Scaffold
         }
 
         if (devices.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Filled.Devices, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("No devices in inventory", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                EmptyState(
+                    icon = Icons.Filled.Devices,
+                    title = "No devices in inventory",
+                    message = if (canAddDevices) "Use the add-device button at the top to register stock." else null
+                )
             }
             return@Scaffold
         }
@@ -282,7 +295,7 @@ fun InventoryScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
+                placeholder = { Text("Search model, customer or IMEI", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 singleLine = true,
                 leadingIcon = {
                     Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -318,7 +331,9 @@ fun InventoryScreen(
 
             // Category filter: All / In Stock / Sold.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 InventoryCategory.entries.forEach { category ->
@@ -341,14 +356,12 @@ fun InventoryScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 48.dp),
+                        .padding(top = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (searchQuery.isNotBlank()) "No devices match your search" else "No devices in this category",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    EmptyState(
+                        icon = Icons.Filled.Search,
+                        title = if (searchQuery.isNotBlank()) "No devices match your search" else "No devices in this category"
                     )
                 }
             } else {
@@ -439,18 +452,23 @@ private fun DeviceCard(device: Device, modifier: Modifier = Modifier, onDelete: 
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = device.model,
+                        text = device.model.ifBlank { "Unknown model" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "# ${device.imei}",
+                        text = "IMEI ${device.imei}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     DeviceStatusBadge(status = device.status)
                     if (onDelete != null) {
@@ -495,7 +513,10 @@ private fun DeviceCard(device: Device, modifier: Modifier = Modifier, onDelete: 
                         text = device.customerName ?: "Unknown Customer",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 } else {
                     Icon(
@@ -508,16 +529,21 @@ private fun DeviceCard(device: Device, modifier: Modifier = Modifier, onDelete: 
                     Text(
                         text = "Available in Stock",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
                     text = dateStr,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
@@ -544,10 +570,15 @@ private fun DeviceCard(device: Device, modifier: Modifier = Modifier, onDelete: 
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (regLat != null && regLng != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
+                            maxLines = 1,
+                            softWrap = false,
                             text = "View map",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
@@ -595,7 +626,9 @@ private fun DeviceStatusBadge(status: String) {
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = color,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -651,16 +684,17 @@ private fun AddDeviceBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 24.dp, top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Add Device", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+                Text("Add Device", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
                 // Quick scan action — biggest time-saver for stock intake.
                 androidx.compose.material3.Button(
                     onClick = { showScanner = true },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(360.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -743,7 +777,7 @@ private fun AddDeviceBottomSheet(
                         if (model.isBlank()) { errorMessage = "Model is required"; return@Button }
                         onAdd(imei, model)
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -796,6 +830,8 @@ private fun InventoryCategoryChip(
     ) {
         Text(
             text = category.label,
+            maxLines = 1,
+            softWrap = false,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = when {

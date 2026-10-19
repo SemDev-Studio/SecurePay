@@ -1,5 +1,9 @@
 package com.touchbase.agent.ui.enrollment.steps
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,6 +91,7 @@ fun ProductStep(
 
 // ---------------------------------------------------------------- product serial
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SerialSelect(
     state: EnrollmentUiState,
@@ -122,7 +127,8 @@ private fun SerialSelect(
                 Text(
                     "This device is already sold. Pick another serial.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFFCA5A5)
+                    color = Color(0xFFFCA5A5),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -165,14 +171,17 @@ private fun SerialSelect(
         }
 
         // Rescue paths — scan the box barcode, or type it in when offline.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             TextButton(onClick = { showScanner = true }) {
                 Icon(Icons.Filled.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Scan barcode")
+                Text("Scan barcode", maxLines = 1, softWrap = false)
             }
             TextButton(onClick = { showManual = true }) {
-                Text("Enter manually")
+                Text("Enter manually", maxLines = 1, softWrap = false)
             }
         }
     }
@@ -217,6 +226,7 @@ private fun SerialCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -228,17 +238,21 @@ private fun SerialCard(
         ) {
             RadioButton(selected = selected, onClick = onClick)
             Spacer(modifier = Modifier.width(8.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "${device.model} ~ ${device.imei.takeLast(4)}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     device.imei,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (date.isNotBlank()) {
                     Text(
@@ -318,11 +332,14 @@ private fun OfferSelect(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 state.draft.imei,
                 style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -371,7 +388,7 @@ private fun OfferSelect(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Admin-set price — cannot be changed", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("Admin-set price — cannot be changed", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("Total: ${AgreementText.money(selectedDevice?.totalAmount ?: 0)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -506,16 +523,20 @@ private fun OfferSummaryCard(
                             "$termDays DAYS",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     "Total $total",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -570,7 +591,9 @@ private fun LoanDetails(
                     draft.imei,
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -608,7 +631,10 @@ private fun LoanDetails(
                         planName,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -621,7 +647,8 @@ private fun LoanDetails(
                         "Total loan amount ${AgreementText.money(draft.totalLoanAmount)}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        textAlign = TextAlign.End
                     )
                 }
             }

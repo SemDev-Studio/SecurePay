@@ -2,7 +2,12 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb, computeAccountStatus, errorResponse, releaseFields } from '$lib/api/server';
 import { parsePaymentMethod, paymentMethodStorageValue } from '$lib/payment-method';
-import { applyPayment } from '$lib/payments';
+import { applyPayment, findPaymentByKey } from '$lib/payments';
+import { ensurePaymentIntegritySchema } from '$lib/payment-integrity';
+import { cedisLabel } from '$lib/notify';
+
+/** Identical manual payments this close together are almost always a double tap or a network retry. */
+const TWIN_WINDOW_SEC = 120;
 import type { Customer, Status } from '$lib/types';
 import { getAccountScopeFilter } from '$lib/auth';
 import { logActivity } from '$lib/audit';
@@ -17,6 +22,11 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
   const amount = Number(body.amount);
   const method = parsePaymentMethod(body.method);
   const reference = typeof body.reference === 'string' ? body.reference.trim().slice(0, 120) : '';
+  // Exactly-once key: the agent app / dashboard generate one per "Record
+  // payment" form, so retries and double taps of the same submission collapse
+  // into one ledger row. Scoped to the recorder so keys can't collide.
+  const rawKey = String(request.headers.get('idempotency-key') ?? body.idempotencyKey ?? '').trim().slice(0, 100);
+  const confirmDuplicate = body.confirmDuplicate === true;
 
   if (!accountId || !Number.isSafeInteger(amount) || amount <= 0 || !method) {
     return errorResponse('A valid accountId, positive integer amount in pesewas, and payment method are required', 400);
@@ -34,16 +44,44 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
 
   const totalLoan = Number(account.total_loan_amount);
   const dailyRate = Number(account.daily_rate);
+  const idempotencyKey = rawKey ? `manual:${locals.dealer.id}:${rawKey}` : undefined;
+  const storedMethod = paymentMethodStorageValue(method);
+
+  await ensurePaymentIntegritySchema(db);
+  const replay = idempotencyKey ? await findPaymentByKey(db, idempotencyKey) : null;
+
+  // Twin guard (also protects older app builds that send no key): the same
+  // recorder posting the same amount and method for this customer within two
+  // minutes is refused unless the caller explicitly confirms it is a second,
+  // separate payment.
+  if (!replay && !confirmDuplicate) {
+    const twin = await db.prepare(`
+      SELECT created_at FROM payments
+       WHERE account_id = ? AND amount = ? AND method = ? AND recorded_by = ?
+         AND created_at >= ?
+       ORDER BY created_at DESC LIMIT 1
+    `).bind(accountId, amount, storedMethod, locals.dealer.id, Math.floor(Date.now() / 1000) - TWIN_WINDOW_SEC)
+      .first<{ created_at: number }>();
+    if (twin) {
+      const ago = Math.max(1, Math.floor(Date.now() / 1000) - Number(twin.created_at));
+      return json({
+        error: `Possible duplicate: you already recorded ${cedisLabel(amount)} for this customer ${ago < 60 ? `${ago}s` : `${Math.round(ago / 60)} min`} ago. Check the payment history first — if this really is a second payment, confirm to record it.`,
+        code: 'DUPLICATE_SUSPECTED'
+      }, { status: 409 });
+    }
+  }
 
   let paymentId: string;
+  let duplicate = false;
   try {
-    ({ paymentId } = await applyPayment({
+    ({ paymentId, duplicate } = await applyPayment({
       db,
       accountId,
       amount,
-      method: paymentMethodStorageValue(method),
+      method: storedMethod,
       reference,
       recordedBy: locals.dealer.id,
+      idempotencyKey,
       env: platform?.env
     }));
   } catch (error) {
@@ -69,7 +107,7 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
     return errorResponse('Payment recorded but the account could not be reloaded', 500);
   }
 
-  await logActivity(db, {
+  if (!duplicate) await logActivity(db, {
     actor: locals.dealer,
     action: 'PAYMENT_RECORDED',
     details: `Recorded GH₵ ${(amount / 100).toLocaleString('en-GH', { minimumFractionDigits: 2 })} via ${method}`,
@@ -103,6 +141,7 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
 
   return json({
     payment: { id: paymentId, accountId, amount, method, reference: reference || null },
-    account: customer
+    account: customer,
+    duplicate
   });
 };

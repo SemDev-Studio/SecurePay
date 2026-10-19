@@ -1,5 +1,7 @@
 package com.touchbase.agent.ui.enrollment
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
 import android.app.Activity
 import androidx.core.view.WindowInsetsControllerCompat
 
@@ -574,7 +576,7 @@ private fun WizardControls(
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(52.dp)
+                .heightIn(min = 52.dp)
         ) {
             if (state.isSubmitting) {
                 CircularProgressIndicator(
@@ -634,7 +636,7 @@ private fun EnrollmentSuccess(
                     modifier = Modifier.size(32.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         "Approved",
                         style = MaterialTheme.typography.titleLarge,
@@ -687,7 +689,7 @@ private fun EnrollmentSuccess(
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
         ) {
             ButtonText("NEXT — Provision this device")
         }
@@ -696,7 +698,7 @@ private fun EnrollmentSuccess(
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .heightIn(min = 52.dp)
         ) {
             ButtonText("Done", color = MaterialTheme.colorScheme.onBackground)
         }
@@ -706,22 +708,28 @@ private fun EnrollmentSuccess(
 
 @Composable
 private fun SuccessRow(label: String, value: String, mono: Boolean = false) {
+    // Values (references, account numbers, PINs) must never be truncated, so they
+    // wrap within their weighted slot instead of squeezing the label.
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
         )
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             value,
             style = if (mono) MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
             else MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
 }
