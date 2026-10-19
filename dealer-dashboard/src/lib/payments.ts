@@ -69,7 +69,7 @@ async function accountSnapshot(db: D1Database, accountId: string) {
   ).bind(accountId).first<Record<string, unknown>>();
   const amountPaid = Number(row?.amount_paid) || 0;
   const total = Number(row?.total_loan_amount) || 0;
-  return { amountPaid, newDue: Number(row?.next_payment_due) || 0, paidOff: total > 0 && amountPaid >= total };
+  return { newAmountPaid: amountPaid, newDue: Number(row?.next_payment_due) || 0, paidOff: total > 0 && amountPaid >= total };
 }
 
 /**
@@ -270,5 +270,5 @@ export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPayme
   // Fired only for the request that actually credited the money.
   await notifyPaymentSuccess(db, input.env, { accountId, paymentId, amount, recordedBy });
 
-  return { paymentId, newAmountPaid: snap.amountPaid, newDue: snap.newDue, paidOff: snap.paidOff, duplicate: false };
+  return { paymentId, ...snap, duplicate: false };
 }

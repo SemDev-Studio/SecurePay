@@ -795,6 +795,7 @@
           on:keydown={(e) => e.key === 'Escape' && closeLightbox()}
           tabindex="-1"
         >
+          <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
           <div class="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center gap-3" on:click|stopPropagation>
             <img src={lightboxSrc} alt={lightboxLabel ?? ''} class="max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl" />
             <p class="text-sm font-medium text-white/90">{lightboxLabel}</p>
