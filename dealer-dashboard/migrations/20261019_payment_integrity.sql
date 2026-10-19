@@ -2,8 +2,8 @@
 -- All reference-bearing payments acquire this receipt in their D1 transaction.
 CREATE TABLE payment_receipts (
   reference TEXT PRIMARY KEY NOT NULL,
-  payment_id TEXT NOT NULL REFERENCES payments(id),
-  account_id TEXT NOT NULL REFERENCES accounts(id),
+  payment_id TEXT NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   amount INTEGER NOT NULL CHECK (amount > 0)
 );
 
