@@ -8,6 +8,7 @@
 
   let map: any;
   let marker: any;
+  let container: HTMLDivElement;
 
   onMount(async () => {
     const L = await import('leaflet');
@@ -20,7 +21,7 @@
       shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
     });
 
-    map = L.map('map').setView([lat, lng], zoom);
+    map = L.map(container).setView([lat, lng], zoom);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors'
@@ -37,10 +38,12 @@
   }
 </script>
 
-<div id="map" class="w-full h-full rounded-xl border border-edge"></div>
+<!-- `isolate` keeps Leaflet's internal z-indexes (400–1000) from escaping above
+     drawers, lightboxes and modals that contain the map. -->
+<div bind:this={container} class="map-root isolate z-0 h-full w-full rounded-xl border border-edge"></div>
 
 <style>
-  :global(#map) {
+  .map-root {
     min-height: 300px;
   }
 </style>

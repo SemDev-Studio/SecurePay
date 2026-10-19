@@ -62,23 +62,23 @@
   }
 </script>
 
-<div class="flex min-h-screen items-center justify-center px-4" style="background-color: var(--bg-base);">
+<div class="flex min-h-screen min-h-[100dvh] items-center justify-center px-4 py-10" style="background-color: var(--bg-base);">
   <div class="w-full max-w-md">
     <div class="mb-8 text-center">
-      <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20">
-        <svg class="h-8 w-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft">
+        <svg class="h-8 w-8 text-brand" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
         </svg>
       </div>
-      <h1 class="text-2xl font-bold text-white">Become an Agent</h1>
+      <h1 class="text-2xl font-bold tracking-tight text-ink-primary">Become an Agent</h1>
       <p class="mt-1 text-sm text-ink-secondary">Register to start selling with Touch Base</p>
     </div>
 
     {#if success}
-      <div class="card space-y-4 p-6">
+      <div class="card space-y-4 p-5 sm:p-6" role="status">
         <div class="rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-sm text-emerald">
           <div class="flex items-center gap-2">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg class="h-5 w-5 shrink-0" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             Registration successful!
@@ -92,9 +92,9 @@
         </p>
       </div>
     {:else}
-      <form on:submit={handleSubmit} class="card space-y-4 p-6">
+      <form on:submit={handleSubmit} class="card space-y-4 p-5 sm:p-6">
         {#if error}
-          <div class="rounded-lg border border-crimson-200/30 bg-crimson-200/10 px-3 py-2 text-sm text-crimson">
+          <div class="alert-error !px-3 !py-2" role="alert">
             {error}
           </div>
         {/if}
@@ -106,6 +106,7 @@
             type="text"
             bind:value={formData.fullName}
             placeholder="John Doe"
+            autocomplete="name"
             required
             class="input w-full"
           />
@@ -118,6 +119,7 @@
             type="email"
             bind:value={formData.email}
             placeholder="you@example.com"
+            autocomplete="email"
             required
             class="input w-full"
           />
@@ -130,6 +132,7 @@
             type="tel"
             bind:value={formData.phone}
             placeholder="+233 XX XXX XXXX"
+            autocomplete="tel"
             required
             class="input w-full"
           />
@@ -182,7 +185,7 @@
         <button
           type="submit"
           disabled={submitting}
-          class="btn-primary w-full"
+          class="btn-primary btn-lg w-full"
         >
           {submitting ? 'Submitting...' : 'Register as Agent'}
         </button>

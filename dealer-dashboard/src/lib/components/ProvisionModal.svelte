@@ -125,24 +125,25 @@
   {#if !result}
     <div class="space-y-4">
       {#if error}
-        <div class="rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">{error}</div>
+        <div class="alert-error !px-3 !py-2" role="alert">{error}</div>
       {/if}
 
-      <div class="rounded-lg border border-edge bg-surface-100 p-3 text-xs text-ink-secondary">
+      <div class="rounded-lg border border-edge bg-surface-100 p-3 text-xs leading-relaxed text-ink-secondary">
         Generates a Device Owner QR code for factory-reset Samsung / Android Enterprise enrollment. The QR encodes the DPC download link, Wi-Fi, and an 8-digit activation code.
       </div>
 
       <div>
-        <label class="label" for="pr-imei">Device IMEI</label>
-        <input id="pr-imei" class="input font-mono" bind:value={imei} maxlength={15} placeholder="35xxxxxxxxxxxxx" />
+        <label class="label mb-1 block" for="pr-imei">Device IMEI</label>
+        <input id="pr-imei" class="input font-mono tracking-wide" inputmode="numeric" autocomplete="off" bind:value={imei} maxlength={15} placeholder="35xxxxxxxxxxxxx" />
         {#if devices.length > 0}
           <div class="mt-2 flex flex-wrap gap-1.5">
             {#each devices.filter(d => d.status === 'in_stock').slice(0, 8) as d (d.imei)}
               <button
                 type="button"
-                class="rounded-md border border-edge bg-surface-100 px-2 py-1 text-xs text-ink-secondary hover:bg-hover"
+                class="max-w-full truncate rounded-md border px-2 py-1 text-xs transition-colors hover:bg-hover {imei === d.imei ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald' : 'border-edge bg-surface-100 text-ink-secondary'}"
+                title="{d.model} · {d.imei}"
                 on:click={() => { imei = d.imei; }}
-              >{d.model} · {d.imei.slice(-4)}</button>
+              >{d.model} · <span class="font-mono">{d.imei.slice(-4)}</span></button>
             {/each}
           </div>
         {/if}
@@ -152,11 +153,11 @@
         <p class="section-title mb-3">Wi-Fi (optional)</p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label class="label" for="pr-ssid">SSID</label>
+            <label class="label mb-1 block" for="pr-ssid">SSID</label>
             <input id="pr-ssid" class="input" bind:value={wifiSsid} placeholder="Shop Wi-Fi" />
           </div>
           <div>
-            <label class="label" for="pr-pw">Password</label>
+            <label class="label mb-1 block" for="pr-pw">Password</label>
             <input id="pr-pw" class="input" type="password" bind:value={wifiPassword} placeholder="Leave blank for open" />
           </div>
         </div>
@@ -165,38 +166,38 @@
   {:else}
     <div class="grid grid-cols-1 gap-5 md:grid-cols-5">
       <!-- QR -->
-      <div class="md:col-span-2">
+      <div class="min-w-0 md:col-span-2">
         <div class="rounded-xl border border-edge bg-surface-elevated p-4 text-center">
           {#if qrImgUrl}
-            <img src={qrImgUrl} alt="Provisioning QR" class="mx-auto h-56 w-56" />
+            <img src={qrImgUrl} alt="Provisioning QR" class="mx-auto aspect-square w-full max-w-[14rem] rounded-lg bg-white" />
           {:else}
-            <div class="mx-auto flex h-56 w-56 items-center justify-center bg-surface-100 rounded-lg text-sm text-ink-muted">
+            <div class="mx-auto flex aspect-square w-full max-w-[14rem] items-center justify-center rounded-lg bg-surface-100 text-sm text-ink-muted">
               Install qrcode lib to render
             </div>
           {/if}
           <p class="mt-3 text-[11px] text-ink-muted">Tap the welcome screen 6 times to start QR enrollment.</p>
         </div>
         <div class="mt-3 space-y-2 text-sm">
-          <div class="flex items-center justify-between rounded-lg border border-edge bg-surface-100 px-3 py-2">
-            <span class="text-ink-muted text-xs">Activation code</span>
-            <span class="font-mono font-semibold tracking-widest text-emerald">{result.activationCode}</span>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-100 px-3 py-2">
+            <span class="shrink-0 text-xs text-ink-muted">Activation code</span>
+            <span class="num font-mono font-semibold tracking-widest text-emerald">{result.activationCode}</span>
           </div>
-          <div class="flex items-center justify-between rounded-lg border border-edge bg-surface-100 px-3 py-2">
-            <span class="text-ink-muted text-xs">Expires</span>
-            <span class="text-xs text-ink-secondary">{formatExpiry(result.expiresAt)}</span>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-edge bg-surface-100 px-3 py-2">
+            <span class="shrink-0 text-xs text-ink-muted">Expires</span>
+            <span class="min-w-0 truncate text-right text-xs text-ink-secondary">{formatExpiry(result.expiresAt)}</span>
           </div>
-          <div class="flex items-center justify-between rounded-lg border border-edge bg-surface-100 px-3 py-2">
-            <span class="text-ink-muted text-xs">Device</span>
-            <span class="text-xs text-ink-secondary">{result.device.model} · {result.device.imei}</span>
+          <div class="flex items-start justify-between gap-3 rounded-lg border border-edge bg-surface-100 px-3 py-2">
+            <span class="shrink-0 text-xs text-ink-muted">Device</span>
+            <span class="min-w-0 break-all text-right text-xs text-ink-secondary">{result.device.model} · <span class="font-mono">{result.device.imei}</span></span>
           </div>
         </div>
       </div>
 
       <!-- JSON -->
-      <div class="md:col-span-3">
-        <div class="mb-2 flex items-center justify-between">
+      <div class="min-w-0 md:col-span-3">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p class="text-sm font-semibold text-ink-primary">QR payload (JSON)</p>
-          <button class="btn-emerald !py-1.5 !px-3 text-xs" on:click={copyJson}>
+          <button type="button" class="btn-emerald btn-sm" on:click={copyJson}>
             {#if copied}
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Copied
@@ -209,14 +210,15 @@
         <textarea
           id="qr-json"
           readonly
-          class="input h-72 w-full resize-y font-mono text-xs !bg-surface-100"
+          class="input h-60 w-full resize-y font-mono text-xs !bg-surface-100 sm:h-72"
+          aria-label="QR payload JSON"
           value={prettyJson}
         ></textarea>
 
         <p class="mt-2 text-xs text-ink-muted">
           The values below are what the DPC reads after scanning. Use these when provisioning with your custom tool:
         </p>
-        <div class="mt-2 rounded-lg border border-edge bg-surface-100 p-3 font-mono text-xs space-y-1">
+        <div class="mt-2 min-w-0 space-y-1 break-all rounded-lg border border-edge bg-surface-100 p-3 font-mono text-xs">
           <div><span class="text-ink-muted">provisioningToken:</span> <span class="text-ink-primary">{adminExtras.provisioningToken}</span></div>
           <div><span class="text-ink-muted">activationCode:</span> <span class="text-emerald font-semibold">{adminExtras.activationCode}</span></div>
           <div><span class="text-ink-muted">expectedImei:</span> <span class="text-ink-primary">{adminExtras.expectedImei}</span></div>
@@ -230,16 +232,16 @@
 
   <svelte:fragment slot="footer">
     {#if !result}
-      <button class="btn-outline" on:click={close} disabled={submitting}>Cancel</button>
-      <button class="btn-primary" on:click={submit} disabled={submitting}>
+      <button type="button" class="btn-outline" on:click={close} disabled={submitting}>Cancel</button>
+      <button type="button" class="btn-primary" on:click={submit} disabled={submitting}>
         {#if submitting}
-          <span class="h-4 w-4 animate-spin rounded-full border-2 border-[color:var(--avatar-text)] border-t-transparent"></span>
+          <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
           Generating…
         {:else}Generate QR{/if}
       </button>
     {:else}
-      <button class="btn-outline" on:click={() => { result = null; qrImgUrl = ''; }}>Generate another</button>
-      <button class="btn-primary" on:click={close}>Done</button>
+      <button type="button" class="btn-outline" on:click={() => { result = null; qrImgUrl = ''; }}>Generate another</button>
+      <button type="button" class="btn-primary" on:click={close}>Done</button>
     {/if}
   </svelte:fragment>
 </Modal>

@@ -85,44 +85,44 @@
         </svg>
       </div>
       <div>
-        <p class="text-base font-semibold text-ink-primary">{added.model}</p>
-        <p class="font-mono text-sm text-ink-muted">{added.imei}</p>
+        <p class="break-words text-base font-semibold text-ink-primary">{added.model}</p>
+        <p class="break-all font-mono text-sm text-ink-muted">{added.imei}</p>
       </div>
       <p class="text-sm text-ink-secondary">Device is now in stock. Enroll it to a customer to start the financing and provisioning flow.</p>
     </div>
   {:else}
     {#if error}
-      <div class="mb-4 rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">{error}</div>
+      <div class="mb-4 alert-error !px-3 !py-2" role="alert">{error}</div>
     {/if}
     <div class="space-y-3">
       <div>
-        <label class="label" for="ad-imei">IMEI (15 digits)</label>
-        <input id="ad-imei" class="input font-mono" bind:value={imei} maxlength={15} placeholder="35xxxxxxxxxxxxx" />
+        <label class="label mb-1 block" for="ad-imei">IMEI (15 digits)</label>
+        <input id="ad-imei" class="input font-mono tracking-wide" inputmode="numeric" autocomplete="off" bind:value={imei} maxlength={15} placeholder="35xxxxxxxxxxxxx" />
       </div>
       <div>
-        <label class="label" for="ad-model">Device model</label>
+        <label class="label mb-1 block" for="ad-model">Device model</label>
         <input id="ad-model" class="input" bind:value={model} placeholder="e.g. Samsung A05s" />
       </div>
-      <div class="rounded-lg border border-edge bg-surface-100 p-3 space-y-2">
+      <div class="min-w-0 space-y-2 rounded-lg border border-edge bg-surface-100 p-3">
         <p class="text-xs font-bold text-ink-primary">Pricing — admin sets the plan</p>
-        <label class="label" for="ad-prod">Link to product catalog (recommended)</label>
+        <label class="label mb-1 block" for="ad-prod">Link to product catalog (recommended)</label>
         <select id="ad-prod" class="input !py-1.5 text-xs" bind:value={selectedProdId}>
           <option value="">— Use manual pricing below —</option>
           {#each productModels as pm}<option value={pm.id}>{pm.name} — GH₵ {(pm.totalAmount/100).toFixed(0)} down {(pm.downPayment/100).toFixed(0)} {pm.termDays}d @ {(pm.dailyRate/100).toFixed(2)}/d</option>{/each}
         </select>
         {#if selectedProd}
-          <p class="text-xs text-emerald">→ Locked to {selectedProd.name}: GH₵ {(selectedProd.totalAmount/100).toFixed(2)} · down {(selectedProd.downPayment/100).toFixed(2)} · {selectedProd.termDays}d @ {(selectedProd.dailyRate/100).toFixed(2)}/d</p>
+          <p class="break-words text-xs text-emerald">→ Locked to {selectedProd.name}: GH₵ {(selectedProd.totalAmount/100).toFixed(2)} · down {(selectedProd.downPayment/100).toFixed(2)} · {selectedProd.termDays}d @ {(selectedProd.dailyRate/100).toFixed(2)}/d</p>
         {:else}
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="label" for="ad-total">Total GH₵</label><input id="ad-total" class="input !py-1 text-xs" type="number" bind:value={totalGhs} placeholder="1500" /></div>
-            <div><label class="label" for="ad-down">Down GH₵</label><input id="ad-down" class="input !py-1 text-xs" type="number" bind:value={downGhs} placeholder="300" /></div>
-            <div><label class="label" for="ad-daily">Daily GH₵</label><input id="ad-daily" class="input !py-1 text-xs" type="number" bind:value={dailyGhs} placeholder="10" /></div>
-            <div><label class="label" for="ad-term">Term (days)</label><input id="ad-term" class="input !py-1 text-xs" type="number" bind:value={termDays} placeholder="120" /></div>
+          <div class="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+            <div><label class="label mb-1 block" for="ad-total">Total GH₵</label><input id="ad-total" class="input !py-1 text-xs" type="number" bind:value={totalGhs} placeholder="1500" /></div>
+            <div><label class="label mb-1 block" for="ad-down">Down GH₵</label><input id="ad-down" class="input !py-1 text-xs" type="number" bind:value={downGhs} placeholder="300" /></div>
+            <div><label class="label mb-1 block" for="ad-daily">Daily GH₵</label><input id="ad-daily" class="input !py-1 text-xs" type="number" bind:value={dailyGhs} placeholder="10" /></div>
+            <div><label class="label mb-1 block" for="ad-term">Term (days)</label><input id="ad-term" class="input !py-1 text-xs" type="number" bind:value={termDays} placeholder="120" /></div>
           </div>
         {/if}
       </div>
       <div>
-        <label class="label" for="ad-assign">Assign to agent immediately (optional)</label>
+        <label class="label mb-1 block" for="ad-assign">Assign to agent immediately (optional)</label>
         <select id="ad-assign" class="input !py-1.5 text-xs" bind:value={assignNow}>
           <option value="">— Keep in admin stock —</option>
           {#each agents as ag}<option value={ag.id}>{ag.name}</option>{/each}
@@ -133,13 +133,13 @@
   {/if}
   <svelte:fragment slot="footer">
     {#if added}
-      <button class="btn-outline" on:click={close}>Close</button>
-      <button class="btn-primary" on:click={enrollNow}>Enroll this device</button>
+      <button type="button" class="btn-outline" on:click={close}>Close</button>
+      <button type="button" class="btn-primary" on:click={enrollNow}>Enroll this device</button>
     {:else}
-      <button class="btn-outline" on:click={close} disabled={submitting}>Cancel</button>
-      <button class="btn-primary" on:click={submit} disabled={submitting}>
+      <button type="button" class="btn-outline" on:click={close} disabled={submitting}>Cancel</button>
+      <button type="button" class="btn-primary" on:click={submit} disabled={submitting}>
         {#if submitting}
-          <span class="h-4 w-4 animate-spin rounded-full border-2 border-[color:var(--avatar-text)] border-t-transparent"></span>
+          <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
           Adding…
         {:else}Add device{/if}
       </button>

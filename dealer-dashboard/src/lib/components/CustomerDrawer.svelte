@@ -5,7 +5,8 @@
   import StatusBadge from '$lib/components/ui/StatusBadge.svelte';
   import ProgressRing from '$lib/components/charts/ProgressRing.svelte';
   import Map from '$lib/components/ui/Map.svelte';
-  import { fade } from 'svelte/transition';
+  import { fade, fly } from 'svelte/transition';
+  import { quintOut } from 'svelte/easing';
   import { onDestroy } from 'svelte';
   import { getAccountLocations } from '$lib/api/client';
   import { openProvision } from '$lib/stores/ui';
@@ -263,11 +264,11 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-title"
-      class="relative flex h-full w-full max-w-md flex-col border-l border-edge bg-surface-200 shadow-card-hover"
-      style="transform: translateX(0); transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);"
+      class="relative flex h-full w-full min-w-0 max-w-md flex-col border-l border-edge bg-surface-200 shadow-card-hover sm:max-w-lg"
+      in:fly={{ x: 360, duration: 280, easing: quintOut }}
     >
-      <header class="flex items-start justify-between gap-3 border-b border-edge px-6 py-5">
-        <div class="flex items-center gap-3 min-w-0">
+      <header class="flex shrink-0 items-start justify-between gap-3 border-b border-edge px-4 py-4 sm:px-6 sm:py-5">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
           {#if customer.customerPhotoPath}
             <img
               src="/api/accounts/{customer.id}/photos/photo"
@@ -279,17 +280,17 @@
               class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
               style="background-color: var(--brand);"
             >
-              {customer.customerName.split(' ').map((p) => p[0]).join('').slice(0, 2)}
+              {customer.customerName.split(' ').filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
             </span>
           {/if}
-          <div class="min-w-0">
-            <h2 id="drawer-title" class="truncate text-lg font-semibold text-ink-primary">{customer.customerName}</h2>
-            <p class="text-2xs text-ink-muted">{customer.id} · {formatPhone(customer.phoneNumber)}</p>
+          <div class="min-w-0 flex-1">
+            <h2 id="drawer-title" class="truncate text-lg font-semibold text-ink-primary" title={customer.customerName}>{customer.customerName}</h2>
+            <p class="truncate text-2xs text-ink-muted" title="{customer.id} · {formatPhone(customer.phoneNumber)}">{customer.id} · <span class="num">{formatPhone(customer.phoneNumber)}</span></p>
           </div>
         </div>
         <button
           type="button"
-          class="btn-ghost h-8 w-8 !p-0"
+          class="btn-ghost btn-icon h-8 w-8"
           on:click={editing ? cancelEditing : onClose}
           aria-label="Close drawer"
         >
@@ -299,17 +300,17 @@
         </button>
       </header>
 
-      <div class="flex-1 overflow-y-auto p-6">
-        <div class="card flex items-center justify-between p-4">
-          <div>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        <div class="card flex flex-wrap items-start justify-between gap-4 p-4">
+          <div class="min-w-0">
             <p class="section-title">Status</p>
-            <div class="mt-2 flex flex-col gap-2">
-              <div class="flex items-center gap-2">
+            <div class="mt-2 flex flex-col items-start gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <StatusBadge status={customer.status} />
                 {#if customer.status === 'STOLEN'}
                   <button
                     type="button"
-                    class="rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-emerald hover:bg-emerald-300/20 transition-colors"
+                    class="whitespace-nowrap rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-emerald transition-colors hover:bg-emerald-300/20 disabled:opacity-50"
                     disabled={isPending || editing}
                     on:click={() => toggleStolen(false)}
                   >
@@ -318,7 +319,7 @@
                 {:else}
                   <button
                     type="button"
-                    class="rounded-lg border border-crimson-300/30 bg-crimson-300/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-crimson hover:bg-crimson-300/20 transition-colors"
+                    class="whitespace-nowrap rounded-lg border border-crimson-200/30 bg-crimson-200/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-crimson transition-colors hover:bg-crimson-200/20 disabled:opacity-50"
                     disabled={isPending || editing}
                     on:click={() => toggleStolen(true)}
                   >
@@ -327,59 +328,61 @@
                 {/if}
               </div>
               {#if customer.releaseApproved}
-                <span class="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-emerald">Release approved</span>
+                <span class="whitespace-nowrap rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-emerald">Release approved</span>
               {/if}
             </div>
           </div>
-          <div class="text-right">
+          <div class="ml-auto text-right">
             <p class="section-title">Next payment</p>
             <p
-              class="mt-1 font-mono text-lg tabular-nums {customer.nextPaymentDueEpochMillis - Date.now() <= 0 ? 'text-crimson font-semibold' : 'text-ink-primary'}"
+              class="num mt-1 font-mono text-lg {customer.nextPaymentDueEpochMillis - Date.now() <= 0 ? 'text-crimson font-semibold' : 'text-ink-primary'}"
             >
               {formatCountdown(customer.nextPaymentDueEpochMillis - Date.now())}
             </p>
-            <p class="text-2xs text-ink-muted">{formatDate(customer.nextPaymentDueEpochMillis)}</p>
+            <p class="num text-2xs text-ink-muted">{formatDate(customer.nextPaymentDueEpochMillis)}</p>
           </div>
         </div>
 
         <div class="card mt-4 p-5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-3">
             <p class="section-title">Loan progress</p>
-            <span class="text-2xs text-ink-muted">{formatRelative(customer.nextPaymentDueEpochMillis)}</span>
+            <span class="num text-2xs text-ink-muted">{formatRelative(customer.nextPaymentDueEpochMillis)}</span>
           </div>
-          <div class="mt-3 flex items-center gap-5">
-            <ProgressRing percent={ratio} size={84} stroke={9} color={ringColor} label={`${ratio.toFixed(0)}%`} />
-            <div class="flex-1 grid grid-cols-2 gap-3 text-sm">
+          <div class="mt-3 flex flex-wrap items-center gap-5">
+            <div class="shrink-0">
+              <ProgressRing percent={ratio} size={84} stroke={9} color={ringColor} label={`${ratio.toFixed(0)}%`} />
+            </div>
+            <div class="grid min-w-[12rem] flex-1 grid-cols-2 gap-3 text-sm">
               <div>
-                <p class="text-2xs uppercase tracking-wide text-ink-muted">Total loan</p>
-                <p class="font-semibold text-ink-primary tabular-nums">{formatCurrency(customer.totalLoanAmount)}</p>
+                <p class="truncate text-2xs uppercase tracking-wide text-ink-muted">Total loan</p>
+                <p class="num truncate font-semibold text-ink-primary">{formatCurrency(customer.totalLoanAmount)}</p>
               </div>
               <div>
-                <p class="text-2xs uppercase tracking-wide text-ink-muted">Paid</p>
-                <p class="font-semibold text-emerald tabular-nums">{formatCurrency(customer.amountPaid)}</p>
+                <p class="truncate text-2xs uppercase tracking-wide text-ink-muted">Paid</p>
+                <p class="num truncate font-semibold text-emerald">{formatCurrency(customer.amountPaid)}</p>
               </div>
               <div>
-                <p class="text-2xs uppercase tracking-wide text-ink-muted">Outstanding</p>
-                <p class="font-semibold text-ink-primary tabular-nums">{formatCurrency(customer.remainingBalance)}</p>
+                <p class="truncate text-2xs uppercase tracking-wide text-ink-muted">Outstanding</p>
+                <p class="num truncate font-semibold text-ink-primary">{formatCurrency(customer.remainingBalance)}</p>
               </div>
               <div>
-                <p class="text-2xs uppercase tracking-wide text-ink-muted">Daily rate</p>
-                <p class="font-semibold text-ink-primary tabular-nums">{formatCurrency(customer.dailyRate)}</p>
+                <p class="truncate text-2xs uppercase tracking-wide text-ink-muted">Daily rate</p>
+                <p class="num truncate font-semibold text-ink-primary">{formatCurrency(customer.dailyRate)}</p>
               </div>
               <div>
-                <p class="text-2xs uppercase tracking-wide text-ink-muted">Down payment</p>
-                <p class="font-semibold text-ink-primary tabular-nums">{formatCurrency(customer.downPayment)}</p>
+                <p class="truncate text-2xs uppercase tracking-wide text-ink-muted">Down payment</p>
+                <p class="num truncate font-semibold text-ink-primary">{formatCurrency(customer.downPayment)}</p>
               </div>
             </div>
           </div>
         </div>
 
         <div class="card mt-4 p-5">
-          <div class="flex items-center justify-between mb-3">
+          <div class="mb-3 flex items-center justify-between gap-3">
             <p class="section-title">Device · Plan</p>
             <button
               type="button"
-              class="btn-ghost text-2xs !px-2 !py-1"
+              class="btn-ghost btn-sm shrink-0"
               on:click={editing ? cancelEditing : startEditing}
             >
               {editing ? 'Cancel' : 'Edit customer'}
@@ -397,27 +400,27 @@
               </div>
               <div>
                 <label class="text-2xs text-ink-muted block mb-1" for="edit-phone">Phone number</label>
-                <input id="edit-phone" type="text" class="input w-full" bind:value={editPhone} />
+                <input id="edit-phone" type="tel" class="input w-full" bind:value={editPhone} />
               </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div>
+              <div class="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
+                <div class="min-w-0">
                   <label class="text-2xs text-ink-muted block mb-1" for="edit-daily-rate">Daily rate (GHS)</label>
-                  <input id="edit-daily-rate" type="number" class="input w-full" bind:value={editDailyRate} />
+                  <input id="edit-daily-rate" type="number" inputmode="decimal" class="input w-full" bind:value={editDailyRate} />
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="text-2xs text-ink-muted block mb-1" for="edit-total-loan">Total loan (GHS)</label>
-                  <input id="edit-total-loan" type="number" class="input w-full" bind:value={editTotalLoan} />
+                  <input id="edit-total-loan" type="number" inputmode="decimal" class="input w-full" bind:value={editTotalLoan} />
                 </div>
-                <div>
+                <div class="min-w-0">
                   <label class="text-2xs text-ink-muted block mb-1" for="edit-term-days">Term (days)</label>
-                  <input id="edit-term-days" type="number" class="input w-full" bind:value={editTermDays} />
+                  <input id="edit-term-days" type="number" inputmode="numeric" class="input w-full" bind:value={editTermDays} />
                 </div>
               </div>
 
               <div class="mt-3 border-t border-edge pt-3">
                 <p class="section-title mb-2">KYC Photos</p>
                 <div class="grid grid-cols-3 gap-2">
-                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {photoPreview || customer.customerPhotoPath ? 'border-edge' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand/60 hover:bg-brand-soft/40 transition overflow-hidden aspect-square">
+                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {photoPreview || customer.customerPhotoPath ? 'border-edge' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand hover:bg-brand-soft transition overflow-hidden aspect-square">
                     {#if photoPreview}
                       <img src={photoPreview} alt="" class="absolute inset-0 h-full w-full object-cover" />
                     {:else if customer.customerPhotoPath}
@@ -427,11 +430,11 @@
                         <path d="M4 7h3l2-2h6l2 2h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3.5"/>
                       </svg>
                     {/if}
-                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200/80 backdrop-blur mt-auto">Selfie</span>
+                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200 mt-auto">Selfie</span>
                     <input type="file" accept="image/*" class="hidden" on:change={(e)=>pickPhoto('photo',e)} />
-                    {#if photoPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-crimson text-white text-xs" on:click|stopPropagation={()=>clearPhoto('photo')}>×</button>{/if}
+                    {#if photoPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-white text-xs shadow" aria-label="Remove selected image" on:click|stopPropagation|preventDefault={()=>clearPhoto('photo')}>×</button>{/if}
                   </label>
-                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {idFrontPreview || customer.nationalIdFrontPath ? 'border-edge bg-white' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand/60 hover:bg-brand-soft/40 transition overflow-hidden aspect-square">
+                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {idFrontPreview || customer.nationalIdFrontPath ? 'border-edge bg-white' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand hover:bg-brand-soft transition overflow-hidden aspect-square">
                     {#if idFrontPreview}
                       <img src={idFrontPreview} alt="" class="absolute inset-0 h-full w-full object-contain bg-white p-1" />
                     {:else if customer.nationalIdFrontPath}
@@ -441,11 +444,11 @@
                         <path d="M4 7h3l2-2h6l2 2h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3.5"/>
                       </svg>
                     {/if}
-                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200/80 backdrop-blur mt-auto">ID Front</span>
+                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200 mt-auto">ID Front</span>
                     <input type="file" accept="image/*" class="hidden" on:change={(e)=>pickPhoto('id_front',e)} />
-                    {#if idFrontPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-crimson text-white text-xs" on:click|stopPropagation={()=>clearPhoto('id_front')}>×</button>{/if}
+                    {#if idFrontPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-white text-xs shadow" aria-label="Remove selected image" on:click|stopPropagation|preventDefault={()=>clearPhoto('id_front')}>×</button>{/if}
                   </label>
-                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {idBackPreview || customer.nationalIdBackPath ? 'border-edge bg-white' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand/60 hover:bg-brand-soft/40 transition overflow-hidden aspect-square">
+                  <label class="relative flex flex-col items-center justify-center gap-1 rounded-lg border {idBackPreview || customer.nationalIdBackPath ? 'border-edge bg-white' : 'border-dashed border-edge bg-surface-100'} p-2 text-center cursor-pointer hover:border-brand hover:bg-brand-soft transition overflow-hidden aspect-square">
                     {#if idBackPreview}
                       <img src={idBackPreview} alt="" class="absolute inset-0 h-full w-full object-contain bg-white p-1" />
                     {:else if customer.nationalIdBackPath}
@@ -455,18 +458,18 @@
                         <path d="M4 7h3l2-2h6l2 2h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3.5"/>
                       </svg>
                     {/if}
-                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200/80 backdrop-blur mt-auto">ID Back</span>
+                    <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200 mt-auto">ID Back</span>
                     <input type="file" accept="image/*" class="hidden" on:change={(e)=>pickPhoto('id_back',e)} />
-                    {#if idBackPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-crimson text-white text-xs" on:click|stopPropagation={()=>clearPhoto('id_back')}>×</button>{/if}
+                    {#if idBackPreview}<button type="button" class="absolute top-1 right-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-crimson text-white text-xs shadow" aria-label="Remove selected image" on:click|stopPropagation|preventDefault={()=>clearPhoto('id_back')}>×</button>{/if}
                   </label>
                 </div>
                 <p class="mt-1 text-2xs text-ink-muted">Upload JPG/PNG up to 5MB. Saved to encrypted R2 storage.</p>
               </div>
 
-              <div class="mt-2 flex gap-2">
+              <div class="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  class="btn-primary flex-1"
+                  class="btn-primary min-w-[8rem] flex-1"
                   disabled={saving || !editName.trim()}
                   on:click={saveEditing}
                 >
@@ -481,21 +484,21 @@
                 </button>
               </div>
             {:else}
-              <div class="flex items-center justify-between">
-                <span class="text-ink-secondary">Device</span>
-                <span class="text-ink-primary font-medium">{customer.deviceModel}</span>
+              <div class="flex min-w-0 items-center justify-between gap-3">
+                <span class="shrink-0 text-ink-secondary">Device</span>
+                <span class="min-w-0 truncate text-right font-medium text-ink-primary" title={customer.deviceModel}>{customer.deviceModel}</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-ink-secondary">IMEI</span>
-                <span class="font-mono text-2xs text-ink-muted">{customer.imei}</span>
+              <div class="flex min-w-0 items-center justify-between gap-3">
+                <span class="shrink-0 text-ink-secondary">IMEI</span>
+                <span class="min-w-0 truncate text-right font-mono text-2xs text-ink-muted" title={customer.imei}>{customer.imei}</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-ink-secondary">Plan</span>
-                <span class="text-ink-primary font-medium">{customer.planName}</span>
+              <div class="flex min-w-0 items-center justify-between gap-3">
+                <span class="shrink-0 text-ink-secondary">Plan</span>
+                <span class="min-w-0 truncate text-right font-medium text-ink-primary" title={customer.planName}>{customer.planName}</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-ink-secondary">National ID</span>
-                <span class="font-mono text-2xs text-ink-muted">{customer.nationalId}</span>
+              <div class="flex min-w-0 items-center justify-between gap-3">
+                <span class="shrink-0 text-ink-secondary">National ID</span>
+                <span class="min-w-0 truncate text-right font-mono text-2xs text-ink-muted" title={customer.nationalId}>{customer.nationalId}</span>
               </div>
             {/if}
           </div>
@@ -504,33 +507,33 @@
         {#if customer.dateOfBirth || customer.gender || customer.maritalStatus || customer.employmentStatus || customer.otherPhone || customer.region || customer.physicalAddress || customer.preferredLanguage}
           <div class="card mt-4 p-5">
             <p class="section-title mb-3">Customer profile</p>
-            <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="grid grid-cols-1 gap-3 text-sm min-[400px]:grid-cols-2">
               {#if customer.dateOfBirth}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Date of birth</p><p class="text-ink-primary font-medium">{customer.dateOfBirth}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Date of birth</p><p class="break-words font-medium text-ink-primary">{customer.dateOfBirth}</p></div>
               {/if}
               {#if customer.gender}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Gender</p><p class="text-ink-primary font-medium">{customer.gender}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Gender</p><p class="break-words font-medium text-ink-primary">{customer.gender}</p></div>
               {/if}
               {#if customer.maritalStatus}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Marital status</p><p class="text-ink-primary font-medium">{customer.maritalStatus}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Marital status</p><p class="break-words font-medium text-ink-primary">{customer.maritalStatus}</p></div>
               {/if}
               {#if customer.employmentStatus}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Employment</p><p class="text-ink-primary font-medium">{customer.employmentStatus}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Employment</p><p class="break-words font-medium text-ink-primary">{customer.employmentStatus}</p></div>
               {/if}
               {#if customer.otherPhone}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Other phone</p><p class="text-ink-primary font-medium">{customer.otherPhone}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Other phone</p><p class="break-words font-medium text-ink-primary">{customer.otherPhone}</p></div>
               {/if}
               {#if customer.isCustomerUser != null}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Customer is user</p><p class="text-ink-primary font-medium">{customer.isCustomerUser ? 'Yes' : 'No'}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Customer is user</p><p class="break-words font-medium text-ink-primary">{customer.isCustomerUser ? 'Yes' : 'No'}</p></div>
               {/if}
               {#if customer.region || customer.district}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Region · District</p><p class="text-ink-primary font-medium">{[customer.region, customer.district].filter(Boolean).join(' · ')}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Region · District</p><p class="break-words font-medium text-ink-primary">{[customer.region, customer.district].filter(Boolean).join(' · ')}</p></div>
               {/if}
               {#if customer.physicalAddress}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Physical address</p><p class="text-ink-primary font-medium">{customer.physicalAddress}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Physical address</p><p class="break-words font-medium text-ink-primary">{customer.physicalAddress}</p></div>
               {/if}
               {#if customer.preferredLanguage}
-                <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Preferred language</p><p class="text-ink-primary font-medium">{customer.preferredLanguage}</p></div>
+                <div class="min-w-0"><p class="text-2xs uppercase tracking-wide text-ink-muted">Preferred language</p><p class="break-words font-medium text-ink-primary">{customer.preferredLanguage}</p></div>
               {/if}
             </div>
           </div>
@@ -538,40 +541,40 @@
 
         {#if customer.nextOfKinName || customer.refereeName || customer.guarantorName || customer.consentAt || customer.customerSignaturePath}
           <div class="card mt-4 p-5">
-            <div class="flex items-center justify-between mb-3">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p class="section-title !mb-0">References & agreement</p>
               {#if customer.consentAt}
-                <span class="text-2xs text-emerald font-semibold">✓ Consent signed</span>
+                <span class="whitespace-nowrap text-2xs font-semibold text-emerald">✓ Consent signed</span>
               {/if}
             </div>
             <div class="grid grid-cols-1 gap-2.5 text-sm">
               {#if customer.nextOfKinName}
-                <div class="flex items-center justify-between">
-                  <span class="text-ink-secondary">Next of kin</span>
-                  <span class="text-ink-primary font-medium text-right">{customer.nextOfKinName}{customer.nextOfKinRelation ? ` (${customer.nextOfKinRelation})` : ''}{customer.nextOfKinPhone ? ` · ${customer.nextOfKinPhone}` : ''}</span>
+                <div class="flex min-w-0 items-start justify-between gap-3">
+                  <span class="shrink-0 text-ink-secondary">Next of kin</span>
+                  <span class="min-w-0 break-words text-right font-medium text-ink-primary">{customer.nextOfKinName}{customer.nextOfKinRelation ? ` (${customer.nextOfKinRelation})` : ''}{customer.nextOfKinPhone ? ` · ${customer.nextOfKinPhone}` : ''}</span>
                 </div>
               {/if}
               {#if customer.refereeName}
-                <div class="flex items-center justify-between">
-                  <span class="text-ink-secondary">Referee</span>
-                  <span class="text-ink-primary font-medium text-right">{customer.refereeName}{customer.refereePhone ? ` · ${customer.refereePhone}` : ''}</span>
+                <div class="flex min-w-0 items-start justify-between gap-3">
+                  <span class="shrink-0 text-ink-secondary">Referee</span>
+                  <span class="min-w-0 break-words text-right font-medium text-ink-primary">{customer.refereeName}{customer.refereePhone ? ` · ${customer.refereePhone}` : ''}</span>
                 </div>
               {/if}
               {#if customer.guarantorName}
-                <div class="flex items-center justify-between">
-                  <span class="text-ink-secondary">Guarantor</span>
-                  <span class="text-ink-primary font-medium text-right">{customer.guarantorName}{customer.guarantorRelation ? ` (${customer.guarantorRelation})` : ''}</span>
+                <div class="flex min-w-0 items-start justify-between gap-3">
+                  <span class="shrink-0 text-ink-secondary">Guarantor</span>
+                  <span class="min-w-0 break-words text-right font-medium text-ink-primary">{customer.guarantorName}{customer.guarantorRelation ? ` (${customer.guarantorRelation})` : ''}</span>
                 </div>
                 {#if customer.guarantorPhone}
-                  <div class="flex items-center justify-between">
-                    <span class="text-ink-secondary">Guarantor phone</span>
-                    <span class="text-ink-primary font-medium">{customer.guarantorPhone}</span>
+                  <div class="flex min-w-0 items-start justify-between gap-3">
+                    <span class="shrink-0 text-ink-secondary">Guarantor phone</span>
+                    <span class="num min-w-0 truncate font-medium text-ink-primary">{customer.guarantorPhone}</span>
                   </div>
                 {/if}
                 {#if customer.guarantorIdNumber}
-                  <div class="flex items-center justify-between">
-                    <span class="text-ink-secondary">Guarantor ID</span>
-                    <span class="font-mono text-2xs text-ink-muted">{customer.guarantorIdNumber}</span>
+                  <div class="flex min-w-0 items-start justify-between gap-3">
+                    <span class="shrink-0 text-ink-secondary">Guarantor ID</span>
+                    <span class="min-w-0 break-all text-right font-mono text-2xs text-ink-muted">{customer.guarantorIdNumber}</span>
                   </div>
                 {/if}
               {/if}
@@ -586,7 +589,7 @@
 
         {#if customer.status === 'STOLEN' || locations.length > 0}
           <div class="card mt-4 p-5">
-            <div class="flex items-center justify-between mb-3">
+            <div class="mb-3 flex items-center justify-between gap-3">
               <p class="section-title">Live Location Tracking</p>
               {#if loadingLocations}
                 <span class="text-2xs text-ink-muted">Updating...</span>
@@ -602,25 +605,26 @@
                   <Map lat={latest.latitude} lng={latest.longitude} />
                 </div>
                 
-                <div class="grid grid-cols-2 gap-3 text-sm">
-                  <div class="flex items-center justify-between p-2 rounded-lg bg-surface-100">
+                <div class="grid grid-cols-1 gap-3 text-sm min-[400px]:grid-cols-2">
+                  <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-100 p-2">
                     <span class="text-ink-secondary">Accuracy</span>
-                    <span class="font-medium text-ink-primary">±{latest.accuracy?.toFixed(1) || 'N/A'}m</span>
+                    <span class="num font-medium text-ink-primary">±{latest.accuracy?.toFixed(1) || 'N/A'}m</span>
                   </div>
-                  <div class="flex items-center justify-between p-2 rounded-lg bg-surface-100">
+                  <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-100 p-2">
                     <span class="text-ink-secondary">Battery</span>
-                    <span class="font-medium text-ink-primary">{latest.batteryLevel || 'N/A'}%</span>
+                    <span class="num font-medium text-ink-primary">{latest.batteryLevel || 'N/A'}%</span>
                   </div>
                 </div>
-                <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-surface-100">
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-100 p-2 text-xs">
                   <span class="text-ink-secondary">Last updated</span>
-                  <span class="text-ink-primary font-medium">{formatDate(latest.timestamp * 1000)}</span>
+                  <span class="num font-medium text-ink-primary">{formatDate(latest.timestamp * 1000)}</span>
                 </div>
                 
                 <a
                   href="https://www.google.com/maps/search/?api=1&query={latest.latitude},{latest.longitude}"
                   target="_blank"
-                  class="btn-primary w-full text-center flex items-center justify-center gap-2"
+                  rel="noopener noreferrer"
+                  class="btn-primary w-full gap-2 text-center"
                 >
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
@@ -643,9 +647,9 @@
         {/if}
 
         <div class="card mt-4 p-5">
-          <div class="flex items-center justify-between mb-3">
+          <div class="mb-3 flex items-center justify-between gap-3">
             <p class="section-title !mb-0">KYC Photos</p>
-            <label class="btn-ghost !py-1 !px-2 text-2xs cursor-pointer">
+            <label class="btn-ghost btn-sm shrink-0 cursor-pointer">
               <input type="file" accept="image/*" multiple class="hidden" on:change={async (e) => {
                 const files = (e.target as HTMLInputElement).files;
                 if (!files || !customer) return;
@@ -684,7 +688,7 @@
                     <path d="M4 7h3l2-2h6l2 2h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3.5"/>
                   </svg>
                 {/if}
-                <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200/90 backdrop-blur mt-auto shadow-sm">{item.label}</span>
+                <span class="relative z-10 text-2xs font-medium text-ink-primary px-1.5 py-0.5 rounded bg-surface-200 mt-auto shadow-sm">{item.label}</span>
               </button>
             {/each}
           </div>
@@ -692,84 +696,94 @@
 
       </div>
 
-      <footer class="flex flex-wrap items-center gap-2 border-t border-edge bg-surface-200/80 px-6 py-4 backdrop-blur">
-        <button
-          type="button"
-          class="btn-primary flex-1"
-          disabled={isPending || editing}
-          on:click={() => { payMoMoOpen = true; }}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>
-          </svg>
-          Pay with MoMo
-        </button>
-        <button
-          type="button"
-          class="btn-outline flex-1"
-          disabled={isPending || editing}
-          on:click={() => { openProvision(customer.imei); onClose(); }}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v3M14 21h3M17 17h4v4"/>
-          </svg>
-          Provision
-        </button>
-        <button
-          type="button"
-          class="btn-emerald flex-1"
-          disabled={isPending || editing}
-          on:click={extend}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 8v8M8 12h8" stroke-linecap="round" />
-          </svg>
-          Extend +24h
-        </button>
-        <button
-          type="button"
-          class="btn-amber flex-1"
-          disabled={isPending || editing}
-          on:click={reduce}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M8 12h8" stroke-linecap="round" />
-          </svg>
-          Reduce -24h
-        </button>
-        <button
-          type="button"
-          class="btn-crimson flex-1"
-          disabled={customer.status === 'LOCKED' || isPending || editing}
-          on:click={lock}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 11V8a6 6 0 1112 0v3M5 11h14v10H5z" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          Lock
-        </button>
-        <button
-          type="button"
-          class="btn-outline flex-1"
-          disabled={customer.releaseApproved || isPending || editing}
-          on:click={releaseAccount}
-          title={customer.remainingBalance > 0 ? 'Manual early release for test/settlement only' : 'Approve final app removal'}
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          Release customer app
-        </button>
-        <button
-          type="button"
-          class="btn-outline flex-1 text-crimson hover:bg-crimson/10"
-          disabled={isPending || editing}
-          on:click={removeCustomer}
-        >
-          Delete
-        </button>
+      <!-- Actions grouped by intent: collect · timer controls · account lifecycle.
+           A fixed grid keeps every button readable down to 360px wide. -->
+      <footer class="glass shrink-0 space-y-2 border-t border-edge px-4 py-3 pb-safe sm:px-6 sm:py-4">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="btn-primary min-w-0"
+            disabled={isPending || editing}
+            on:click={() => { payMoMoOpen = true; }}
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>
+            </svg>
+            <span class="truncate">Pay with MoMo</span>
+          </button>
+          <button
+            type="button"
+            class="btn-outline min-w-0"
+            disabled={isPending || editing}
+            on:click={() => { openProvision(customer.imei); onClose(); }}
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v3M14 21h3M17 17h4v4"/>
+            </svg>
+            <span class="truncate">Provision</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            class="btn-emerald btn-sm min-w-0"
+            disabled={isPending || editing}
+            on:click={extend}
+            title="Extend timer by 24 hours"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+            </svg>
+            <span class="truncate"><span class="hidden min-[400px]:inline">Extend </span>+24h</span>
+          </button>
+          <button
+            type="button"
+            class="btn-amber btn-sm min-w-0"
+            disabled={isPending || editing}
+            on:click={reduce}
+            title="Reduce timer by 24 hours"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M8 12h8" stroke-linecap="round" />
+            </svg>
+            <span class="truncate"><span class="hidden min-[400px]:inline">Reduce </span>-24h</span>
+          </button>
+          <button
+            type="button"
+            class="btn-crimson btn-sm min-w-0"
+            disabled={customer.status === 'LOCKED' || isPending || editing}
+            on:click={lock}
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 11V8a6 6 0 1112 0v3M5 11h14v10H5z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="truncate">Lock</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <button
+            type="button"
+            class="btn-outline btn-sm min-w-0"
+            disabled={customer.releaseApproved || isPending || editing}
+            on:click={releaseAccount}
+            title={customer.remainingBalance > 0 ? 'Manual early release for test/settlement only' : 'Approve final app removal'}
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="truncate">Release customer app</span>
+          </button>
+          <button
+            type="button"
+            class="btn-outline btn-sm text-crimson hover:bg-crimson/10"
+            disabled={isPending || editing}
+            on:click={removeCustomer}
+          >
+            Delete
+          </button>
+        </div>
       </footer>
 
       {#if lightboxSrc}
@@ -781,10 +795,10 @@
           on:keydown={(e) => e.key === 'Escape' && closeLightbox()}
           tabindex="-1"
         >
-          <div class="relative flex max-h-[90vh] max-w-[90vw] flex-col items-center gap-3" on:click|stopPropagation>
-            <img src={lightboxSrc} alt={lightboxLabel ?? ''} class="max-h-[80vh] max-w-[85vw] object-contain rounded-lg bg-white shadow-2xl" />
+          <div class="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center gap-3" on:click|stopPropagation>
+            <img src={lightboxSrc} alt={lightboxLabel ?? ''} class="max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl" />
             <p class="text-sm font-medium text-white/90">{lightboxLabel}</p>
-            <button type="button" class="absolute -top-3 -right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-black shadow-lg hover:bg-zinc-100" on:click={closeLightbox} aria-label="Close">✕</button>
+            <button type="button" class="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-lg hover:bg-zinc-100 sm:-right-3 sm:-top-3 sm:h-8 sm:w-8" on:click={closeLightbox} aria-label="Close">✕</button>
           </div>
         </div>
       {/if}

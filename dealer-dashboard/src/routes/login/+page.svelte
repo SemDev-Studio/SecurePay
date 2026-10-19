@@ -15,7 +15,7 @@
 
 <svelte:head><title>Sign in · Touch Base</title></svelte:head>
 
-<div class="flex min-h-screen flex-col items-center justify-center px-4 py-10" style="background-color: var(--bg-base);">
+<div class="flex min-h-screen min-h-[100dvh] flex-col items-center justify-center px-4 py-10" style="background-color: var(--bg-base);">
   <div class="w-full max-w-[400px]">
     <!-- Brand -->
     <div class="mb-8 flex flex-col items-center text-center">
@@ -28,20 +28,20 @@
       <p class="mt-1 text-sm text-ink-muted">Connect · Finance · Grow</p>
     </div>
 
-    <form on:submit={handleSubmit} class="card space-y-4 p-7">
+    <form on:submit={handleSubmit} class="card space-y-4 p-5 sm:p-7">
       <div class="space-y-1">
         <h2 class="text-lg font-semibold text-ink-primary">Agent sign in</h2>
         <p class="text-sm text-ink-muted">Welcome back. Sign in to manage financed devices and collections.</p>
       </div>
 
       {#if $authError}
-        <div class="rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">
+        <div class="alert-error !px-3 !py-2" role="alert">
           {$authError}
         </div>
       {/if}
 
       <div class="space-y-1.5">
-        <label for="email" class="text-sm font-medium text-ink-primary">Email</label>
+        <label for="email" class="block text-sm font-medium text-ink-primary">Email</label>
         <input
           id="email"
           type="email"
@@ -54,7 +54,7 @@
       </div>
 
       <div class="space-y-1.5">
-        <label for="password" class="text-sm font-medium text-ink-primary">Password</label>
+        <label for="password" class="block text-sm font-medium text-ink-primary">Password</label>
         <input
           id="password"
           type="password"
@@ -66,14 +66,14 @@
         />
       </div>
 
-      <button type="submit" disabled={submitting} class="btn-primary mt-2 w-full py-2.5 text-[15px] font-semibold">
+      <button type="submit" disabled={submitting} class="btn-primary btn-lg mt-2 w-full text-[15px] font-semibold">
         {#if submitting}
-          <span class="h-4 w-4 animate-spin rounded-full border-2 border-[color:var(--avatar-text)] border-t-transparent"></span>
+          <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
           Signing in…
         {:else}Sign in{/if}
       </button>
 
-      <div class="flex items-center justify-between pt-2 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-sm">
         <a href="/register" style="color: var(--brand);" class="font-medium hover:underline">Become an agent? Register</a>
         <span class="text-ink-muted">v1.0</span>
       </div>

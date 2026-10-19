@@ -58,17 +58,16 @@
 <div class="page">
   <TopBar showSearch={false} />
 
-  <PageHeader title="Push Notifications" subtitle="Send real-time messages to customer devices">
-  </PageHeader>
+  <PageHeader title="Push Notifications" subtitle="Send real-time messages to customer devices" />
 
   {#if userRole !== 'SUPER_ADMIN' && userRole !== undefined}
     <Card>
-      <div class="rounded-lg border border-crimson-200/30 bg-crimson-200/10 px-4 py-3 text-sm text-crimson">
+      <div class="alert-error" role="alert">
         Only Super Administrators can send push messages.
       </div>
     </Card>
   {:else}
-    <Card>
+    <Card hover={false} class="max-w-2xl">
       <div class="space-y-4">
         <div>
           <span class="mb-1 block text-xs font-medium text-ink-secondary">Account ID</span>
@@ -82,13 +81,14 @@
               <button
                 type="button"
                 on:click={() => pushType = pt.value}
-                class="rounded-lg border px-3 py-2 text-left text-sm transition-all
+                aria-pressed={pushType === pt.value}
+                class="min-w-0 rounded-lg border px-3 py-2 text-left text-sm transition-all
                        {pushType === pt.value
                   ? 'border-emerald bg-emerald/10 text-emerald'
                   : 'border-edge text-ink-secondary hover:border-ink-muted hover:text-ink-primary'}"
               >
                 <span class="block font-medium">{pt.label}</span>
-                <span class="mt-0.5 block text-2xs text-ink-muted">{pt.desc}</span>
+                <span class="mt-0.5 block break-words text-2xs text-ink-muted">{pt.desc}</span>
               </button>
             {/each}
           </div>
@@ -116,7 +116,8 @@
 
         {#if result}
           <div
-            class="rounded-lg border px-4 py-3 text-sm
+            role="status"
+            class="break-words rounded-lg border px-4 py-3 text-sm
                    {resultOk ? 'border-emerald-200/30 bg-emerald-200/10 text-emerald' : 'border-crimson-200/30 bg-crimson-200/10 text-crimson'}"
           >
             {result}

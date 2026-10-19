@@ -118,50 +118,74 @@
     title="Agent Activity"
     subtitle="Every key action your team performs — logins, customer registrations, payments, device registrations, edits and application decisions — with time, branch and GPS context when available."
   >
-    <div slot="actions" class="flex items-center gap-2">
+    <div slot="actions" class="flex flex-wrap items-center gap-2">
       <button type="button" class="btn-outline" on:click={() => load()} disabled={loading}>
+        <svg class="h-3.5 w-3.5 {loading ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0114-3m2 7a8 8 0 01-14 3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         {loading ? 'Refreshing…' : 'Refresh'}
       </button>
     </div>
   </PageHeader>
 
-  <div class="card p-4 mb-6">
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+  <div class="card mb-5 p-3 sm:mb-6 sm:p-4">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
         {#each FILTERS as item (item.value)}
           <button
             type="button"
-            class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors
-                   {filter === item.value ? 'bg-amber/15 text-amber' : 'bg-surface-100 text-ink-secondary hover:text-ink-primary'}"
+            aria-pressed={filter === item.value}
+            class="filter-pill {filter === item.value ? 'border-amber/30 bg-amber/15 text-amber' : 'filter-pill-idle'}"
             on:click={() => setFilter(item.value)}
           >
             {item.label}
           </button>
         {/each}
       </div>
-      <input
-        type="text"
-        placeholder="Search agent, customer, IMEI…"
-        bind:value={searchQuery}
-        on:input={onSearchInput}
-        class="input max-w-xs py-1 px-3 text-xs"
-      />
+      <label class="relative flex w-full min-w-0 items-center lg:w-72 lg:shrink-0">
+        <span class="sr-only">Search activity</span>
+        <svg class="pointer-events-none absolute left-3 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search agent, customer, IMEI…"
+          bind:value={searchQuery}
+          on:input={onSearchInput}
+          class="input pl-8"
+        />
+      </label>
     </div>
   </div>
 
   <div class="card overflow-hidden">
     {#if loading && rows.length === 0}
-      <div class="px-5 py-16 text-center text-sm text-ink-muted">Loading activity…</div>
+      <ul class="divide-y divide-edge" aria-busy="true" aria-label="Loading activity">
+        {#each [0, 1, 2, 3, 4] as i (i)}
+          <li class="flex items-center gap-4 px-5 py-4">
+            <div class="skeleton h-4 w-32"></div>
+            <div class="skeleton h-5 w-24 rounded-md"></div>
+            <div class="skeleton hidden h-4 flex-1 md:block"></div>
+          </li>
+        {/each}
+      </ul>
     {:else if error}
-      <div class="px-5 py-16 text-center text-sm text-crimson">{error}</div>
+      <div class="empty-state">
+        <p class="text-sm text-crimson" role="alert">{error}</p>
+        <button type="button" class="btn-outline btn-sm mt-1" on:click={() => load()}>Try again</button>
+      </div>
     {:else if rows.length === 0}
-      <div class="px-5 py-16 text-center">
+      <div class="empty-state">
+        <span class="empty-state-icon">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
         <p class="text-sm font-medium text-ink-primary">No activity yet</p>
-        <p class="mt-1 text-xs text-ink-muted">Actions performed by agents will appear here as they happen.</p>
+        <p class="text-xs text-ink-muted">Actions performed by agents will appear here as they happen.</p>
       </div>
     {:else}
       <!-- Header row (desktop) -->
-      <div class="hidden md:grid md:grid-cols-[1.1fr_0.9fr_1.6fr_1fr_0.8fr] gap-3 border-b border-edge bg-surface-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+      <div class="hidden md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)] gap-3 border-b border-edge bg-surface-50 px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
         <span>Agent</span>
         <span>Action</span>
         <span>Details</span>
@@ -170,40 +194,40 @@
       </div>
       <ul class="divide-y divide-edge">
         {#each rows as row (row.id)}
-          <li class="grid gap-2 px-5 py-4 md:grid-cols-[1.1fr_0.9fr_1.6fr_1fr_0.8fr] md:gap-3 md:items-start">
+          <li class="grid min-w-0 gap-2 px-4 py-4 transition-colors hover:bg-hover sm:px-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)] md:gap-3 md:items-start">
             <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-ink-primary">{row.actorName}</p>
-              <p class="text-[11px] uppercase tracking-wide text-ink-muted">{row.actorRole.replace(/_/g, ' ')}</p>
+              <p class="truncate text-sm font-semibold text-ink-primary" title={row.actorName}>{row.actorName}</p>
+              <p class="truncate text-[11px] uppercase tracking-wide text-ink-muted">{row.actorRole.replace(/_/g, ' ')}</p>
             </div>
-            <div>
-              <span class="inline-flex rounded-md px-2 py-1 text-[11px] font-semibold {actionTone(row.action)}">
+            <div class="min-w-0">
+              <span class="inline-block max-w-full truncate rounded-md px-2 py-1 text-[11px] font-semibold {actionTone(row.action)}">
                 {actionLabel(row.action)}
               </span>
             </div>
             <div class="min-w-0">
               <p class="text-sm text-ink-primary break-words">{row.details}</p>
               {#if row.imei}
-                <p class="mt-0.5 font-mono text-[11px] text-ink-muted">IMEI {row.imei}</p>
+                <p class="mt-0.5 break-all font-mono text-[11px] text-ink-muted">IMEI {row.imei}</p>
               {/if}
             </div>
             <div class="min-w-0">
               {#if row.customerName}
-                <p class="truncate text-sm text-ink-primary">{row.customerName}</p>
+                <p class="truncate text-sm text-ink-primary" title={row.customerName}><span class="text-ink-muted md:hidden">Customer: </span>{row.customerName}</p>
               {:else}
-                <p class="text-sm text-ink-muted">—</p>
+                <p class="hidden text-sm text-ink-muted md:block">—</p>
               {/if}
             </div>
-            <div>
+            <div class="min-w-0">
               <p class="text-xs text-ink-secondary">{formatTime(row.createdAt)}</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-ink-muted">
-                <span>{row.branchName || 'No branch'}</span>
+              <p class="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-[11px] text-ink-muted">
+                <span class="min-w-0 truncate" title={row.branchName || 'No branch'}>{row.branchName || 'No branch'}</span>
                 {#if mapsUrl(row.latitude, row.longitude)}
                   ·
                   <a
                     href={mapsUrl(row.latitude, row.longitude)}
                     target="_blank"
                     rel="noreferrer"
-                    class="inline-flex items-center gap-0.5 text-sky hover:underline"
+                    class="inline-flex shrink-0 items-center gap-0.5 text-sky hover:underline"
                   >
                     <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                       <path d="M12 21s-7-5.1-7-11a7 7 0 1114 0c0 5.9-7 11-7 11z" />

@@ -173,33 +173,33 @@
   <title>Pay TouchBase Installment | TouchBase Phones</title>
 </svelte:head>
 
-<div class="min-h-screen bg-surface-50 text-ink-primary font-sans antialiased flex flex-col justify-between">
+<div class="flex min-h-screen min-h-[100dvh] flex-col justify-between bg-surface-base font-sans text-ink-primary antialiased">
   <!-- Top Navigation Header -->
-  <header class="border-b border-edge bg-surface-base/80 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="h-9 w-9 rounded-xl bg-emerald flex items-center justify-center shadow-sm">
+  <header class="glass sticky top-0 z-30 border-b border-edge">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3.5">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald shadow-sm" aria-hidden="true">
           <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
           </svg>
         </div>
-        <div>
-          <span class="font-bold text-base tracking-tight text-ink-primary">TouchBase</span>
+        <div class="flex min-w-0 items-center">
+          <span class="truncate text-base font-bold tracking-tight text-ink-primary">TouchBase</span>
           <span class="ml-1 text-2xs uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded bg-emerald/10 text-emerald">Pay</span>
         </div>
       </div>
-      <div class="text-xs text-ink-muted flex items-center gap-1.5">
-        <span class="h-2 w-2 rounded-full bg-emerald animate-pulse"></span>
-        <span>Secure Paystack Gateway</span>
+      <div class="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+        <span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald" aria-hidden="true"></span>
+        <span class="truncate"><span class="hidden min-[400px]:inline">Secure </span>Paystack<span class="hidden min-[400px]:inline"> Gateway</span></span>
       </div>
     </div>
   </header>
 
   <!-- Main Content Body -->
-  <main class="flex-1 max-w-xl w-full mx-auto p-4 sm:p-6 space-y-5">
+  <main class="mx-auto w-full min-w-0 max-w-xl flex-1 space-y-5 p-4 sm:p-6">
     {#if !account}
       <!-- Step 1: Lookup Form -->
-      <div class="bg-surface-base rounded-2xl border border-edge p-6 shadow-sm space-y-5">
+      <div class="bg-surface-200 rounded-2xl border border-edge p-5 shadow-sm space-y-5 sm:p-6">
         <div class="text-center space-y-1.5">
           <h1 class="text-xl font-bold text-ink-primary">Pay Your Device Installment</h1>
           <p class="text-sm text-ink-secondary">Enter your TouchBase account number or registered phone number</p>
@@ -215,7 +215,8 @@
                 id="searchQuery"
                 type="text"
                 bind:value={searchQuery}
-                placeholder="e.g. 0537995936 or ACC-..."
+                placeholder="e.g. 0537995936 or ACC-…"
+                autocomplete="off"
                 class="w-full px-4 py-3 rounded-xl border border-edge bg-surface-50 text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-emerald focus:border-transparent text-base"
                 required
               />
@@ -223,9 +224,9 @@
           </div>
 
           {#if searchError}
-            <div class="p-3 rounded-xl bg-crimson/10 border border-crimson/20 text-crimson text-xs flex items-center gap-2">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-              <span>{searchError}</span>
+            <div class="flex items-start gap-2 rounded-xl border border-crimson/20 bg-crimson/10 p-3 text-xs text-crimson" role="alert">
+              <svg class="h-4 w-4 shrink-0" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              <span class="min-w-0 break-words">{searchError}</span>
             </div>
           {/if}
 
@@ -244,8 +245,8 @@
           </button>
         </form>
 
-        <div class="pt-4 border-t border-edge flex items-center justify-center gap-2 text-2xs text-ink-muted text-center">
-          <svg class="h-4 w-4 text-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div class="flex items-center justify-center gap-2 border-t border-edge pt-4 text-center text-2xs text-ink-muted">
+          <svg class="h-4 w-4 shrink-0 text-emerald" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>No internet? You can also dial <strong>*920*264#</strong> on any phone to pay!</span>
         </div>
       </div>
@@ -253,14 +254,14 @@
       <!-- Step 2: Account Details & Payment Section -->
       <div class="space-y-4">
         <!-- Customer Info Card -->
-        <div class="bg-surface-base rounded-2xl border border-edge p-5 shadow-sm space-y-4">
-          <div class="flex items-start justify-between">
-            <div>
+        <div class="bg-surface-200 rounded-2xl border border-edge p-5 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
               <span class="text-xs text-ink-muted font-medium">Customer Account</span>
-              <h2 class="text-lg font-bold text-ink-primary">{account.customerName}</h2>
-              <p class="text-xs text-ink-secondary">{formatPhone(account.phone)} · {account.deviceModel}</p>
+              <h2 class="break-words text-lg font-bold text-ink-primary">{account.customerName}</h2>
+              <p class="truncate text-xs text-ink-secondary" title="{formatPhone(account.phone)} · {account.deviceModel}"><span class="num">{formatPhone(account.phone)}</span> · {account.deviceModel}</p>
             </div>
-            <div>
+            <div class="shrink-0 whitespace-nowrap">
               {#if account.status === 'LOCKED'}
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-crimson/10 text-crimson border border-crimson/20">LOCKED</span>
               {:else if account.status === 'COMPLETED'}
@@ -273,9 +274,9 @@
 
           <!-- Balance progress -->
           <div class="space-y-2 pt-2 border-t border-edge">
-            <div class="flex justify-between text-xs">
-              <span class="text-ink-muted">Paid: <strong class="text-ink-primary">{formatCurrency(account.amountPaid)}</strong></span>
-              <span class="text-ink-muted">Remaining: <strong class="text-emerald">{formatCurrency(account.remainingBalance)}</strong></span>
+            <div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
+              <span class="text-ink-muted">Paid: <strong class="num text-ink-primary">{formatCurrency(account.amountPaid)}</strong></span>
+              <span class="text-ink-muted">Remaining: <strong class="num text-emerald">{formatCurrency(account.remainingBalance)}</strong></span>
             </div>
             <div class="h-2 w-full bg-surface-100 rounded-full overflow-hidden">
               <div
@@ -283,10 +284,10 @@
                 style="width: {Math.min(100, Math.round((account.amountPaid / Math.max(1, account.totalLoanAmount)) * 100))}%"
               ></div>
             </div>
-            <div class="flex justify-between text-2xs text-ink-muted">
-              <span>Daily Rate: {formatCurrency(account!.dailyRate)}/day</span>
+            <div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-2xs text-ink-muted">
+              <span class="num">Daily Rate: {formatCurrency(account!.dailyRate)}/day</span>
               {#if account!.nextPaymentDue > 0}
-                <span>Due: {formatDate(account!.nextPaymentDue)}</span>
+                <span class="num">Due: {formatDate(account!.nextPaymentDue)}</span>
               {/if}
             </div>
           </div>
@@ -294,7 +295,7 @@
 
         {#if paymentStep === 'form'}
           <!-- Payment Selection Form -->
-          <div class="bg-surface-base rounded-2xl border border-edge p-5 shadow-sm space-y-5">
+          <div class="bg-surface-200 rounded-2xl border border-edge p-5 shadow-sm space-y-5">
             <h3 class="text-sm font-bold text-ink-primary uppercase tracking-wider">Make a Payment</h3>
 
             <!-- Amount presets -->
@@ -331,7 +332,7 @@
               <!-- Custom amount input -->
               <div class="pt-2">
                 <div class="relative">
-                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-muted">GH₵</span>
+                  <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-muted" aria-hidden="true">GH₵</span>
                   <input
                     type="number"
                     step="0.5"
@@ -339,6 +340,8 @@
                     max={remainingGhs}
                     bind:value={amountGhs}
                     placeholder="Enter custom amount"
+                    inputmode="decimal"
+                    aria-label="Custom amount in Ghana cedis"
                     class="w-full pl-14 pr-4 py-3 rounded-xl border border-edge bg-surface-50 text-ink-primary text-base font-semibold focus:outline-none focus:ring-2 focus:ring-emerald focus:border-transparent"
                   />
                 </div>
@@ -355,9 +358,9 @@
                   on:click={() => channel = 'mobile_money'}
                 >
                   <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-                  <div>
-                    <p class="text-xs font-bold leading-none">Mobile Money</p>
-                    <p class="text-2xs text-ink-muted mt-0.5">MTN / Telecel / AT</p>
+                  <div class="min-w-0">
+                    <p class="truncate text-xs font-bold leading-tight">Mobile Money</p>
+                    <p class="mt-0.5 truncate text-2xs text-ink-muted">MTN / Telecel / AT</p>
                   </div>
                 </button>
                 <button
@@ -366,9 +369,9 @@
                   on:click={() => channel = 'card'}
                 >
                   <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                  <div>
-                    <p class="text-xs font-bold leading-none">Card / Checkout</p>
-                    <p class="text-2xs text-ink-muted mt-0.5">Visa / Mastercard</p>
+                  <div class="min-w-0">
+                    <p class="truncate text-xs font-bold leading-tight">Card / Checkout</p>
+                    <p class="mt-0.5 truncate text-2xs text-ink-muted">Visa / Mastercard</p>
                   </div>
                 </button>
               </div>
@@ -418,9 +421,9 @@
             </div>
 
             {#if paymentError}
-              <div class="p-3 rounded-xl bg-crimson/10 border border-crimson/20 text-crimson text-xs flex items-center gap-2">
-                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                <span>{paymentError}</span>
+              <div class="flex items-start gap-2 rounded-xl border border-crimson/20 bg-crimson/10 p-3 text-xs text-crimson" role="alert">
+                <svg class="h-4 w-4 shrink-0" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <span class="min-w-0 break-words">{paymentError}</span>
               </div>
             {/if}
 
@@ -448,13 +451,13 @@
           </div>
         {:else if paymentStep === 'waiting'}
           <!-- Waiting for MoMo PIN Approval -->
-          <div class="bg-surface-base rounded-2xl border border-edge p-6 shadow-sm text-center space-y-4">
+          <div class="bg-surface-200 rounded-2xl border border-edge p-6 shadow-sm text-center space-y-4">
             <div class="h-14 w-14 rounded-full bg-emerald/10 border border-emerald/20 text-emerald flex items-center justify-center mx-auto animate-pulse">
               <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
             <div class="space-y-1">
               <h3 class="text-base font-bold text-ink-primary">Approve on Your Phone</h3>
-              <p class="text-sm text-ink-secondary">{statusMessage}</p>
+              <p class="break-words text-sm text-ink-secondary">{statusMessage}</p>
             </div>
             <div class="p-3.5 rounded-xl bg-surface-50 border border-edge text-xs text-ink-muted space-y-1 text-left">
               <p class="font-semibold text-ink-primary">Didn't see the prompt?</p>
@@ -473,7 +476,7 @@
           </div>
         {:else if paymentStep === 'success'}
           <!-- Payment Success Confirmation -->
-          <div class="bg-surface-base rounded-2xl border border-edge p-6 shadow-sm text-center space-y-5">
+          <div class="bg-surface-200 rounded-2xl border border-edge p-6 shadow-sm text-center space-y-5">
             <div class="h-16 w-16 rounded-full bg-emerald/10 text-emerald flex items-center justify-center mx-auto">
               <svg class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
             </div>
@@ -483,15 +486,15 @@
             </div>
 
             <div class="p-4 rounded-xl bg-surface-50 border border-edge text-xs space-y-2 text-left">
-              <div class="flex justify-between">
-                <span class="text-ink-muted">Reference:</span>
-                <span class="font-mono text-ink-primary">{paymentReference}</span>
+              <div class="flex justify-between gap-3">
+                <span class="shrink-0 text-ink-muted">Reference:</span>
+                <span class="min-w-0 break-all text-right font-mono text-ink-primary">{paymentReference}</span>
               </div>
-              <div class="flex justify-between">
-                <span class="text-ink-muted">Remaining Balance:</span>
-                <span class="font-bold text-emerald">{formatCurrency(account.remainingBalance)}</span>
+              <div class="flex justify-between gap-3">
+                <span class="shrink-0 text-ink-muted">Remaining Balance:</span>
+                <span class="num font-bold text-emerald">{formatCurrency(account.remainingBalance)}</span>
               </div>
-              <div class="flex justify-between">
+              <div class="flex flex-wrap justify-between gap-x-3">
                 <span class="text-ink-muted">Device Status:</span>
                 <span class="font-bold text-emerald">UNLOCKED / ACTIVE</span>
               </div>
@@ -507,13 +510,13 @@
           </div>
         {:else if paymentStep === 'failed'}
           <!-- Payment Failed Screen -->
-          <div class="bg-surface-base rounded-2xl border border-edge p-6 shadow-sm text-center space-y-4">
+          <div class="bg-surface-200 rounded-2xl border border-edge p-6 shadow-sm text-center space-y-4">
             <div class="h-14 w-14 rounded-full bg-crimson/10 text-crimson flex items-center justify-center mx-auto">
               <svg class="h-7 w-7" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
             </div>
             <div class="space-y-1">
               <h3 class="text-base font-bold text-ink-primary">Payment Incomplete</h3>
-              <p class="text-xs text-crimson">{paymentError}</p>
+              <p class="break-words text-xs text-crimson">{paymentError}</p>
             </div>
             <button
               type="button"
@@ -529,7 +532,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="border-t border-edge bg-surface-base/50 py-4 text-center text-xs text-ink-muted">
+  <footer class="border-t border-edge px-4 py-4 pb-safe text-center text-xs text-ink-muted">
     <p>© TouchBase Phones · Powered by SecurePay · Secured by Paystack</p>
   </footer>
 </div>

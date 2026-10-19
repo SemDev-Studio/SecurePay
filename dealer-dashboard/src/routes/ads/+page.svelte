@@ -7,6 +7,7 @@
   import TopBar from '$lib/components/layout/TopBar.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import Modal from '$lib/components/ui/Modal.svelte';
+  import { formatDate } from '$lib/utils/format';
 
   let ads: Ad[] = [];
   let loading = true;
@@ -192,8 +193,8 @@
   >
     <svelte:fragment slot="actions">
       {#if userRole === 'SUPER_ADMIN'}
-        <button class="btn-primary" on:click={openCreate}>
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <button type="button" class="btn-primary" on:click={openCreate}>
+          <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
             <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
           </svg>
           Add Ad
@@ -204,28 +205,28 @@
 
   {#if userRole !== 'SUPER_ADMIN' && userRole !== undefined}
     <Card>
-      <div class="rounded-lg border border-crimson-200/30 bg-crimson-200/10 px-4 py-3 text-sm text-crimson">
+      <div class="alert-error" role="alert">
         Only Super Administrators can manage advertisements.
       </div>
     </Card>
   {:else if error}
-    <div class="mb-4 rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson">{error}</div>
+    <div class="mb-4 alert-error" role="alert">{error}</div>
   {/if}
 
   {#if userRole === 'SUPER_ADMIN'}
     <div class="card overflow-hidden">
-      <div class="flex items-center justify-between border-b border-edge px-5 py-3">
-        <div>
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-4 py-3 sm:px-5">
+        <div class="min-w-0">
           <p class="text-sm font-semibold text-ink-primary">Advertisements</p>
           <p class="text-xs text-ink-muted">{ads.length} ad{ads.length !== 1 ? 's' : ''} · {ads.filter(a => a.isActive).length} active</p>
         </div>
-        <button class="btn-outline !py-1.5 text-xs" on:click={loadAds} disabled={loading}>
+        <button type="button" class="btn-outline btn-sm" on:click={loadAds} disabled={loading}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="data-table min-w-[700px]">
+      <div class="table-wrap">
+        <table class="data-table min-w-[760px]">
           <thead>
             <tr>
               <th>Order</th>
@@ -238,42 +239,47 @@
           </thead>
           <tbody>
             {#if loading && ads.length === 0}
-              <tr><td colspan="6" class="py-10 text-center text-ink-muted">Loading…</td></tr>
+              {#each [0, 1, 2] as i (i)}
+                <tr><td colspan="6"><div class="skeleton h-5 w-full"></div></td></tr>
+              {/each}
             {:else if ads.length === 0}
               <tr><td colspan="6" class="py-12 text-center">
                 <p class="text-sm text-ink-primary">No ads yet</p>
                 <p class="mt-1 text-xs text-ink-muted">Create your first advertisement to display on customer devices.</p>
-                <button class="btn-primary mt-3" on:click={openCreate}>+ Add Ad</button>
+                <button type="button" class="btn-primary mt-3" on:click={openCreate}>+ Add Ad</button>
               </td></tr>
             {:else}
               {#each ads as ad (ad.id)}
                 <tr class="hover:bg-hover transition-colors">
-                  <td class="text-xs text-ink-muted">{ad.order}</td>
-                  <td class="text-sm font-medium text-ink-primary">{ad.title}</td>
-                  <td class="max-w-xs truncate text-sm text-ink-secondary">{ad.description || '—'}</td>
+                  <td class="num text-xs text-ink-muted">{ad.order}</td>
+                  <td class="text-sm font-medium text-ink-primary"><span class="block max-w-[14rem] truncate" title={ad.title}>{ad.title}</span></td>
+                  <td class="text-sm text-ink-secondary"><span class="block max-w-xs truncate" title={ad.description || ''}>{ad.description || '—'}</span></td>
                   <td>
                     <button
                       type="button"
                       on:click={() => toggleActive(ad)}
-                      class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors
+                      aria-pressed={ad.isActive}
+                      title="Click to {ad.isActive ? 'deactivate' : 'activate'}"
+                      class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors
                              {ad.isActive
                         ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald hover:bg-emerald-300/20'
-                        : 'border-edge bg-surface-100/60 text-ink-muted hover:bg-surface-100'}"
+                        : 'border-edge bg-surface-100 text-ink-muted hover:bg-surface-100'}"
                     >
                       <span class="h-1.5 w-1.5 rounded-full {ad.isActive ? 'bg-emerald' : 'bg-ink-muted'}"></span>
                       {ad.isActive ? 'Active' : 'Inactive'}
                     </button>
                   </td>
-                  <td class="text-xs text-ink-muted">
-                    {ad.createdAt ? new Date(ad.createdAt).toLocaleDateString() : '—'}
+                  <td class="num text-xs text-ink-muted">
+                    {ad.createdAt ? formatDate(ad.createdAt) : '—'}
                   </td>
                   <td class="text-right">
-                    <div class="flex justify-end gap-2">
-                      <button class="btn-outline !py-1 !px-2.5 text-xs" on:click={() => openEdit(ad)}>
+                    <div class="flex flex-nowrap justify-end gap-2">
+                      <button type="button" class="btn-outline btn-sm" on:click={() => openEdit(ad)}>
                         Edit
                       </button>
                       <button
-                        class="btn-outline !py-1 !px-2.5 text-xs text-crimson hover:bg-crimson/10"
+                        type="button"
+                        class="btn-outline btn-sm text-crimson hover:bg-crimson/10"
                         disabled={deleting}
                         on:click={() => remove(ad)}
                       >
@@ -299,7 +305,7 @@
 >
   <div class="space-y-4">
     {#if formError}
-      <div class="rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson">{formError}</div>
+      <div class="alert-error" role="alert">{formError}</div>
     {/if}
 
     <div>
@@ -315,7 +321,7 @@
     <div>
       <span class="mb-1 block text-xs font-medium text-ink-secondary">Ad image</span>
       {#if imagePreview}
-        <div class="mb-2 overflow-hidden rounded-lg border border-edge bg-surface-100/40">
+        <div class="mb-2 overflow-hidden rounded-lg border border-edge bg-surface-100">
           <img
             src={imagePreview}
             alt="Ad preview"
@@ -325,7 +331,7 @@
         </div>
       {/if}
       <div class="flex flex-wrap items-center gap-2">
-        <label class="btn-outline !py-1.5 text-xs cursor-pointer" for="ad-image-file">
+        <label class="btn-outline btn-sm cursor-pointer" for="ad-image-file">
           {formImageData ? 'Change file' : 'Upload image'}
         </label>
         <input
@@ -335,7 +341,7 @@
           class="hidden"
           on:change={onImageFileSelected}
         />
-        <button type="button" class="btn-ghost !py-1.5 text-xs" on:click={clearImage} disabled={!imagePreview}>
+        <button type="button" class="btn-ghost btn-sm" on:click={clearImage} disabled={!imagePreview}>
           Remove
         </button>
       </div>
@@ -356,14 +362,14 @@
       <p class="mt-1 text-2xs text-ink-muted">Optional. Opens when user taps the ad.</p>
     </div>
 
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
       <div>
         <label class="mb-1 block text-xs font-medium text-ink-secondary" for="ad-sort-order">Sort Order</label>
         <input id="ad-sort-order" type="number" class="input" min="0" bind:value={formOrder} />
       </div>
       <div>
         <span class="mb-1 block text-xs font-medium text-ink-secondary">Status</span>
-        <div class="flex h-input items-center gap-3">
+        <div class="flex min-h-[2.25rem] items-center gap-3">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" bind:checked={formIsActive} class="h-4 w-4 rounded border-edge text-emerald focus:ring-emerald" />
             <span class="text-sm text-ink-primary">Active</span>
@@ -374,8 +380,8 @@
   </div>
 
   <svelte:fragment slot="footer">
-    <button class="btn-ghost" on:click={closeModal}>Cancel</button>
-    <button class="btn-primary" disabled={saving} on:click={save}>
+    <button type="button" class="btn-ghost" on:click={closeModal}>Cancel</button>
+    <button type="button" class="btn-primary" disabled={saving} on:click={save}>
       {saving ? 'Saving…' : editing ? 'Update Ad' : 'Create Ad'}
     </button>
   </svelte:fragment>

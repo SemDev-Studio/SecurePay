@@ -244,20 +244,20 @@
   {/if}
 
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div class="card p-5">
-      <p class="section-title">Total collected</p>
-      <p class="mt-2 text-3xl font-semibold text-emerald tabular-nums">{formatCurrency(total)}</p>
-      <p class="mt-1 text-xs text-ink-secondary">Across {entries.length} transactions</p>
+    <div class="card min-w-0 p-4 sm:p-5">
+      <p class="section-title truncate">Total collected</p>
+      <p class="mt-2 truncate whitespace-nowrap text-2xl font-semibold text-emerald tabular-nums xl:text-3xl" title={formatCurrency(total)}>{formatCurrency(total)}</p>
+      <p class="mt-1 truncate text-xs text-ink-secondary">Across {entries.length} transactions</p>
     </div>
-    <div class="card p-5">
-      <p class="section-title">Average ticket</p>
-      <p class="mt-2 text-3xl font-semibold text-sky tabular-nums">{formatCurrency(averageAmount)}</p>
-      <p class="mt-1 text-xs text-ink-secondary">Per installment</p>
+    <div class="card min-w-0 p-4 sm:p-5">
+      <p class="section-title truncate">Average ticket</p>
+      <p class="mt-2 truncate whitespace-nowrap text-2xl font-semibold text-sky tabular-nums xl:text-3xl" title={formatCurrency(averageAmount)}>{formatCurrency(averageAmount)}</p>
+      <p class="mt-1 truncate text-xs text-ink-secondary">Per installment</p>
     </div>
-    <div class="card p-5">
-      <p class="section-title">Last payment</p>
+    <div class="card min-w-0 p-4 sm:p-5">
+      <p class="section-title truncate">Last payment</p>
       {#if topEntry}
-        <p class="mt-2 text-2xl font-semibold text-ink-primary tabular-nums">{formatCurrency(topEntry.amount)}</p>
+        <p class="mt-2 truncate whitespace-nowrap text-2xl font-semibold text-ink-primary tabular-nums" title={formatCurrency(topEntry.amount)}>{formatCurrency(topEntry.amount)}</p>
         <p class="mt-1 truncate text-xs text-ink-secondary" title={topEntry.customerName}>
           {topEntry.customerName} · {formatRelative(topEntry.dateEpochMillis)}
         </p>
@@ -267,8 +267,8 @@
     </div>
   </div>
 
-  <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-    <div class="card p-6">
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-3">
+    <div class="card min-w-0 p-4 sm:p-6">
       <p class="section-title">Method mix</p>
       <p class="mt-1 text-sm text-ink-secondary">By value</p>
       <div class="mt-4">
@@ -284,7 +284,7 @@
       </div>
     </div>
 
-    <div class="card p-6 lg:col-span-2">
+    <div class="card min-w-0 p-4 sm:p-6 lg:col-span-2">
       <p class="section-title">Daily collection totals</p>
       <p class="mt-1 text-sm text-ink-secondary">Sum of all transactions per day</p>
       <div class="mt-4">
@@ -301,7 +301,7 @@
             height={220}
             yTicks={3}
             xLabelRotation={-25}
-            formatY={(n) => n >= 1000 ? `${(n / 1000).toFixed(0)}k` : n.toString()}
+            formatY={(n) => { const c = n / 100; return c >= 1000 ? `${(c / 1000).toFixed(c >= 10000 ? 0 : 1)}k` : c.toFixed(0); }}
             showValues
           />
         {:else}
@@ -313,15 +313,16 @@
     </div>
   </div>
 
-  <div class="card mt-6 flex flex-wrap items-center gap-3 p-4">
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="card mt-5 flex flex-wrap items-center gap-3 p-3 sm:mt-6 sm:p-4">
+    <div class="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Filter by method">
       <button
         type="button"
         on:click={() => (methodFilter = 'ALL')}
+        aria-pressed={methodFilter === 'ALL'}
         class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors
                {methodFilter === 'ALL'
           ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald'
-          : 'border-edge bg-surface-100/40 text-ink-secondary hover:text-ink-primary hover:bg-hover'}"
+          : 'border-edge bg-surface-100 text-ink-secondary hover:text-ink-primary hover:bg-hover'}"
       >
         All methods
         <span class="ml-1.5 rounded-md bg-surface-100 px-1.5 py-0.5 text-2xs text-ink-muted tabular-nums">{entries.length}</span>
@@ -331,10 +332,11 @@
         <button
           type="button"
           on:click={() => (methodFilter = m)}
+          aria-pressed={methodFilter === m}
           class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors
                  {methodFilter === m
             ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald'
-            : 'border-edge bg-surface-100/40 text-ink-secondary hover:text-ink-primary hover:bg-hover'}"
+            : 'border-edge bg-surface-100 text-ink-secondary hover:text-ink-primary hover:bg-hover'}"
         >
           <span class="inline-flex items-center gap-1.5">
             <span class="h-1.5 w-1.5 rounded-full" style="background: {methodStyles[m].color};"></span>
@@ -345,19 +347,19 @@
       {/each}
     </div>
 
-    <div class="ml-auto text-sm">
+    <div class="ml-auto whitespace-nowrap text-sm">
       <span class="text-ink-secondary">Total collected: </span>
       <span class="font-semibold text-emerald tabular-nums">{formatCurrency(filtered.reduce((s, e) => s + e.amount, 0))}</span>
     </div>
   </div>
 
   <div class="card mt-4 overflow-hidden">
-    <div class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+    <div class="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
       <div class="min-w-0">
         <p class="section-title">Collections by customer</p>
         <p class="mt-1 text-sm text-ink-secondary">Open a customer to see their payments and repayment progress, then call or message them to pay.</p>
       </div>
-      <span class="rounded-md bg-surface-100 px-2 py-1 text-2xs text-ink-muted tabular-nums">{customerGroups.length} {customerGroups.length === 1 ? 'customer' : 'customers'}</span>
+      <span class="shrink-0 whitespace-nowrap rounded-md bg-surface-100 px-2 py-1 text-2xs text-ink-muted tabular-nums">{customerGroups.length} {customerGroups.length === 1 ? 'customer' : 'customers'}</span>
     </div>
     {#if !loading && customerGroups.length === 0}
       <div class="px-5 pb-6 text-sm text-ink-muted">No customer collections match this filter.</div>
@@ -378,48 +380,48 @@
             {#each customerGroups as group (group.customerId)}
               {@const isOpen = expanded === group.customerId}
               {@const account = customerById.get(group.customerId)}
-              <tr class="border-b border-edge/60">
+              <tr class="border-b border-edge-subtle">
                 <td class="px-4 py-3">
                   <div class="max-w-[220px] truncate text-ink-primary" title={group.customerName}>{group.customerName}</div>
-                  {#if account}<div class="font-mono text-2xs text-ink-muted">{account.imei}</div>{/if}
+                  {#if account}<div class="whitespace-nowrap font-mono text-2xs text-ink-muted">{account.imei}</div>{/if}
                 </td>
                 <td class="px-4 py-3 tabular-nums text-ink-secondary">{group.count}</td>
-                <td class="px-4 py-3 text-right font-semibold text-emerald tabular-nums">{formatCurrency(group.total)}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-emerald tabular-nums">{formatCurrency(group.total)}</td>
                 <td class="px-4 py-3">
                   {#if group.hasAccount}
                     <div class="flex items-center gap-2">
-                      <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-100">
+                      <div class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-surface-100">
                         <div class="h-full rounded-full bg-emerald" style="width: {group.percent}%"></div>
                       </div>
                       <span class="text-2xs text-ink-muted tabular-nums">{group.percent}%</span>
                     </div>
-                    <div class="text-2xs text-ink-muted tabular-nums">{formatCurrency(group.amountPaid)} of {formatCurrency(group.totalLoan)}</div>
+                    <div class="whitespace-nowrap text-2xs text-ink-muted tabular-nums">{formatCurrency(group.amountPaid)} of {formatCurrency(group.totalLoan)}</div>
                   {:else}
                     <span class="text-2xs text-ink-muted">—</span>
                   {/if}
                 </td>
                 <td class="px-4 py-3">
-                  <div class="text-ink-secondary">{formatRelative(group.lastEpoch)}</div>
-                  <div class="text-2xs text-ink-muted">{formatDateTime(group.lastEpoch)}</div>
+                  <div class="whitespace-nowrap text-ink-secondary">{formatRelative(group.lastEpoch)}</div>
+                  <div class="whitespace-nowrap text-2xs text-ink-muted">{formatDateTime(group.lastEpoch)}</div>
                 </td>
                 <td class="px-4 py-3">
-                  <div class="flex flex-wrap justify-end gap-2">
-                    <button type="button" class="btn-outline" aria-expanded={isOpen} on:click={() => (expanded = isOpen ? null : group.customerId)}>{isOpen ? 'Hide' : 'View'} payments</button>
+                  <div class="flex flex-wrap justify-end gap-1.5">
+                    <button type="button" class="btn-outline btn-sm" aria-expanded={isOpen} on:click={() => (expanded = isOpen ? null : group.customerId)}>{isOpen ? 'Hide' : 'View'} payments</button>
                     {#if group.wa}
-                      <a href="tel:{group.phone}" class="btn-outline">Call</a>
-                      <a href="https://wa.me/{group.wa}?text={group.reminderEncoded}" target="_blank" rel="noopener noreferrer" class="btn-outline">Remind</a>
+                      <a href="tel:{group.phone}" class="btn-outline btn-sm">Call</a>
+                      <a href="https://wa.me/{group.wa}?text={group.reminderEncoded}" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm">Remind</a>
                     {/if}
                   </div>
                 </td>
               </tr>
               {#if isOpen}
-                <tr class="border-b border-edge/60 bg-surface-100/40">
+                <tr class="border-b border-edge-subtle bg-surface-100">
                   <td colspan="6" class="px-4 py-3">
                     <div class="space-y-2">
                       {#each filtered.filter((e) => e.customerId === group.customerId) as entry (entry.id)}
-                        <div class="flex items-center justify-between gap-3 rounded-lg border border-edge/60 bg-surface-100/60 px-3 py-2">
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-edge-subtle bg-surface-100 px-3 py-2">
                           <div class="min-w-0">
-                            <div class="text-ink-secondary">{formatDateTime(entry.dateEpochMillis)} · {methodStyles[entry.method].label}</div>
+                            <div class="truncate text-ink-secondary">{formatDateTime(entry.dateEpochMillis)} · {methodStyles[entry.method].label}</div>
                             {#if cleanRef(entry.reference)}
                               <div class="truncate font-mono text-2xs text-ink-muted" title={cleanRef(entry.reference)}>Ref {cleanRef(entry.reference)}</div>
                             {/if}
@@ -452,26 +454,26 @@
         </thead>
         <tbody>
           {#each filtered as entry (entry.id)}
-            <tr class="border-b border-edge/60 last:border-b-0 transition-colors hover:bg-hover">
+            <tr class="border-b border-edge-subtle last:border-b-0 transition-colors hover:bg-hover">
               <td class="px-4 py-3">
                 <div class="whitespace-nowrap text-ink-secondary">{formatDateTime(entry.dateEpochMillis)}</div>
                 <div class="text-2xs text-ink-muted">{formatRelative(entry.dateEpochMillis)}</div>
               </td>
               <td class="px-4 py-3">
                 <div class="max-w-[220px] truncate text-ink-primary" title={entry.customerName}>{entry.customerName}</div>
-                <div class="font-mono text-2xs text-ink-muted">{entry.imei}</div>
+                <div class="whitespace-nowrap font-mono text-2xs text-ink-muted">{entry.imei}</div>
               </td>
               <td class="max-w-[220px] px-4 py-3">
                 <span class="block truncate font-mono text-2xs text-ink-muted" title={cleanRef(entry.reference)}>{cleanRef(entry.reference) || '—'}</span>
               </td>
               <td class="px-4 py-3">
                 <span class={methodStyles[entry.method].chip}>
-                  <span class="h-1.5 w-1.5 rounded-full" style="background: {methodStyles[entry.method].color};"></span>
+                  <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background: {methodStyles[entry.method].color};"></span>
                   {methodStyles[entry.method].label}
                 </span>
               </td>
               <td class="px-4 py-3 text-right">
-                <div class="font-semibold text-emerald tabular-nums">{formatCurrency(entry.amount)}</div>
+                <div class="whitespace-nowrap font-semibold text-emerald tabular-nums">{formatCurrency(entry.amount)}</div>
               </td>
             </tr>
           {/each}

@@ -28,8 +28,8 @@
   {#if showLabels}
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       {#each segments as s, i (i)}
-        <span class="inline-flex items-center gap-1.5 text-ink-secondary">
-          <span class="h-2 w-2 rounded-full" style="background: {s.color};"></span>
+        <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-secondary">
+          <span class="h-2 w-2 shrink-0 rounded-full" style="background: {s.color};" aria-hidden="true"></span>
           {s.label}
           <span class="text-ink-muted tabular-nums">{((s.value / total) * 100).toFixed(0)}%</span>
         </span>

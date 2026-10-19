@@ -55,13 +55,21 @@
 {#if $page.url.pathname === '/login' || !$isAuthenticated}
   <slot />
 {:else}
-  <div class="flex min-h-screen flex-col md:flex-row">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface-200 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-primary focus:shadow-card-hover"
+  >Skip to content</a>
+  <div class="flex min-h-screen min-w-0 flex-col md:flex-row">
     <Sidebar />
 
-    <main class="min-w-0 flex-1 overflow-x-hidden">
+    <!-- overflow-x-clip (not hidden) so the sticky TopBar inside pages keeps working. -->
+    <main id="main-content" class="relative min-w-0 flex-1 overflow-x-clip">
       {#if $error}
-        <div class="m-4 rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson sm:m-6">
-          {$error}
+        <div class="alert-error m-4 sm:m-6" role="alert">
+          <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" /><path d="M12 8v4m0 4h.01" stroke-linecap="round" />
+          </svg>
+          <span class="min-w-0 flex-1">{$error}</span>
         </div>
       {/if}
       <slot />

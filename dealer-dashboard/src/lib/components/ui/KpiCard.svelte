@@ -16,22 +16,22 @@
   $: a = accentMap[accent] || accentMap.emerald;
 </script>
 
-<div class="card p-4 transition-colors hover:border-edge-strong">
-  <p class="text-xs font-medium text-ink-muted">{title}</p>
-  <p class="mt-1 text-2xl font-semibold tabular-nums text-ink-primary">{value}</p>
+<div class="card min-w-0 p-4 transition-colors hover:border-edge-strong">
+  <p class="kpi-label" title={title}>{title}</p>
+  <p class="kpi-value" title={value}>{value}</p>
   {#if sublabel}
-    <p class="mt-0.5 text-xs text-ink-muted">{sublabel}</p>
+    <p class="kpi-sub" title={sublabel}>{sublabel}</p>
   {/if}
   {#if delta}
-    <span class="mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium {a.chip}">
+    <span class="mt-2 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium {a.chip}">
       {#if trend === 'up'}
-        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 14l5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 14l5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       {:else if trend === 'down'}
-        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 10l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 10l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       {:else}
-        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14" stroke-linecap="round"/></svg>
+        <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14" stroke-linecap="round"/></svg>
       {/if}
-      {delta}
+      <span class="truncate">{delta}</span>
     </span>
   {/if}
 </div>

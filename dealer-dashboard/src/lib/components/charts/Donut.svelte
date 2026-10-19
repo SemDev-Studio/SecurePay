@@ -39,15 +39,16 @@
       prevOffset += length;
     }
   }
+
+  // Shrink the centre label for long values (e.g. "GH₵ 12,345.00") so it stays inside the ring.
+  $: titleSize = centerTitle.length > 11 ? 'text-sm' : centerTitle.length > 7 ? 'text-lg' : 'text-2xl';
 </script>
 
-<div class="flex items-center gap-6">
-  <div class="relative" style="width: {size}px; height: {size}px;">
+<div class="flex min-w-0 flex-wrap items-center justify-center gap-x-6 gap-y-4">
+  <div class="relative shrink-0" style="width: {size}px; max-width: 100%; aspect-ratio: 1 / 1;">
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 {size} {size}"
-      class="block -rotate-90"
+      class="block h-full w-full -rotate-90"
       role="img"
       aria-label="Donut chart"
     >
@@ -71,33 +72,39 @@
           stroke-dashoffset={-arc.offset}
           stroke-linecap="butt"
           class="transition-all duration-700 ease-out"
-        />
+        >
+          {#if arc.label}<title>{arc.label}: {((Math.max(0, arc.value) / total) * 100).toFixed(0)}%</title>{/if}
+        </circle>
       {/each}
     </svg>
     {#if centerTitle || centerSubtitle}
-      <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <div
+        class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+        style="padding: 0 {stroke + 8}px;"
+      >
         {#if centerTitle}
-          <span class="text-2xl font-semibold text-ink-primary tabular-nums">{centerTitle}</span>
+          <span class="block max-w-full truncate font-semibold leading-tight text-ink-primary tabular-nums {titleSize}" title={centerTitle}>{centerTitle}</span>
         {/if}
         {#if centerSubtitle}
-          <span class="text-xs text-ink-secondary mt-0.5">{centerSubtitle}</span>
+          <span class="mt-0.5 block max-w-full truncate text-xs text-ink-secondary">{centerSubtitle}</span>
         {/if}
       </div>
     {/if}
   </div>
 
   {#if showLegend}
-    <ul class="flex flex-col gap-2 text-sm">
+    <ul class="flex min-w-[8.5rem] max-w-[16rem] flex-1 flex-col gap-2 text-sm">
       {#each segments as seg, i (i)}
         {#if seg.label !== undefined}
-          <li class="flex items-center gap-2.5">
+          <li class="flex min-w-0 items-center gap-2.5">
             <span
-              class="h-2.5 w-2.5 rounded-full"
+              class="h-2.5 w-2.5 shrink-0 rounded-full"
               style="background: {seg.color};"
+              aria-hidden="true"
             ></span>
-            <span class="text-ink-secondary">{seg.label}</span>
+            <span class="min-w-0 flex-1 truncate text-ink-secondary" title={seg.label}>{seg.label}</span>
             {#if legendValues}
-              <span class="ml-auto pl-4 font-medium text-ink-primary tabular-nums">
+              <span class="shrink-0 pl-2 font-medium text-ink-primary tabular-nums">
                 {((seg.value / total) * 100).toFixed(0)}%
               </span>
             {/if}

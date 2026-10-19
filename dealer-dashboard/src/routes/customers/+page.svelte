@@ -49,79 +49,74 @@
     title="Customer Accounts"
     subtitle="Manage payment timers and remote device locks for every financed account."
   >
-    <div slot="actions" class="flex items-center gap-2">
+    <svelte:fragment slot="actions">
       <button type="button" class="btn-outline" on:click={() => openProvision()}>
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
           <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v3M14 21h3M17 17h4v4" stroke-linecap="round"/>
         </svg>
         Provision
       </button>
       <button type="button" class="btn-primary" on:click={() => openNewLoan()}>
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
           <path d="M12 5v14M5 12h14" stroke-linecap="round" />
         </svg>
         Enroll customer
       </button>
-    </div>
+    </svelte:fragment>
   </PageHeader>
 
-  <div class="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="card p-4">
-      <p class="text-xs text-ink-muted font-medium">Total accounts</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums text-ink-primary">{$customers.length}</p>
-      <p class="mt-0.5 text-xs text-ink-muted">Across all statuses</p>
+  <div class="kpi-grid">
+    <div class="card min-w-0 p-4">
+      <p class="kpi-label">Total accounts</p>
+      <p class="kpi-value">{$customers.length}</p>
+      <p class="kpi-sub">Across all statuses</p>
     </div>
-    <div class="card p-4">
-      <p class="text-xs text-ink-muted font-medium">Active</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald">{$kpis.activeNodes}</p>
-      <p class="mt-0.5 text-xs text-ink-muted">In good standing</p>
+    <div class="card min-w-0 p-4">
+      <p class="kpi-label">Active</p>
+      <p class="kpi-value !text-emerald">{$kpis.activeNodes}</p>
+      <p class="kpi-sub">In good standing</p>
     </div>
-    <div class="card p-4">
-      <p class="text-xs text-ink-muted font-medium">Outstanding</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums text-ink-primary">{formatCurrency($portfolioMetrics.totalOutstanding)}</p>
-      <p class="mt-0.5 text-xs text-ink-muted">Balance to collect</p>
+    <div class="card min-w-0 p-4">
+      <p class="kpi-label">Outstanding</p>
+      <p class="kpi-value" title={formatCurrency($portfolioMetrics.totalOutstanding)}>{formatCurrency($portfolioMetrics.totalOutstanding)}</p>
+      <p class="kpi-sub">Balance to collect</p>
     </div>
-    <div class="card p-4">
-      <p class="text-xs text-ink-muted font-medium">Paid ratio</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums text-emerald">{Math.round($portfolioMetrics.paidRatio)}%</p>
-      <p class="mt-0.5 text-xs text-ink-muted">Of total loaned out</p>
+    <div class="card min-w-0 p-4">
+      <p class="kpi-label">Paid ratio</p>
+      <p class="kpi-value !text-emerald">{Math.round($portfolioMetrics.paidRatio)}%</p>
+      <p class="kpi-sub">Of total loaned out</p>
     </div>
   </div>
 
-  <div class="card mt-6 flex flex-wrap items-center gap-3 p-4">
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="card mt-5 flex flex-col gap-3 p-3 sm:mt-6 sm:p-4 lg:flex-row lg:items-center">
+    <div class="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1 pb-0.5 scrollbar-none lg:flex-wrap lg:overflow-visible" role="group" aria-label="Filter by status">
       {#each filters as f (f.id)}
         <button
           type="button"
           on:click={() => (statusFilter = f.id)}
-          class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors
-                 {statusFilter === f.id
-            ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald'
-            : 'border-edge bg-surface-100/40 text-ink-secondary hover:text-ink-primary hover:bg-hover'}"
+          aria-pressed={statusFilter === f.id}
+          class="filter-pill shrink-0 {statusFilter === f.id ? 'filter-pill-active' : 'filter-pill-idle'}"
         >
           <span class={f.accent}>{f.label}</span>
-          <span class="ml-1.5 rounded-md bg-surface-100 px-1.5 py-0.5 text-2xs text-ink-muted tabular-nums">
-            {counts[f.id]}
-          </span>
+          <span class="filter-count">{counts[f.id]}</span>
         </button>
       {/each}
     </div>
 
-    <div class="ml-auto flex flex-1 items-center gap-2 sm:flex-none">
-      <label class="relative flex w-full items-center sm:w-64">
-        <svg class="absolute left-3 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
-        </svg>
-        <input
-          type="search"
-          class="input pl-8"
-          placeholder="Filter accounts…"
-          bind:value={search}
-        />
-      </label>
-    </div>
+    <label class="relative flex w-full min-w-0 items-center lg:ml-auto lg:w-72">
+      <span class="sr-only">Filter accounts</span>
+      <svg class="pointer-events-none absolute left-3 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+      </svg>
+      <input
+        type="search"
+        class="input pl-8"
+        placeholder="Filter by name, phone, IMEI…"
+        bind:value={search}
+      />
+    </label>
   </div>
 
   <div class="mt-4">
