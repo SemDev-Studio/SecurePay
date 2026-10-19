@@ -1,12 +1,12 @@
 import type { RequestHandler } from './$types';
 import { errorResponse, getDb, getPaystackSecret } from '$lib/api/server';
-import { verifyTransaction, verifyWebhookSignature } from '$lib/paystack';
+import { verifyTransaction } from '$lib/paystack';
 import { applyPayment } from '$lib/payments';
 
 /**
  * Paystack webhook endpoint.
  *
- * Paystack signs POSTs with X-Paystack-Signature = HMAC-SHA256(rawBody, secretKey).
+ * Paystack signs POSTs with X-Paystack-Signature = HMAC-SHA512(rawBody, secretKey).
  * We verify the signature BEFORE parsing the body, then act on charge.success.
  *
  * This endpoint MUST be publicly reachable (no auth). Configure it at:

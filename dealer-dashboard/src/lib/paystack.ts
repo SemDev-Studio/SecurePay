@@ -199,7 +199,12 @@ export async function submitOtp(reference: string, otp: string, secret?: string)
 /** Requery / verify a transaction by reference. Used for polling and webhook idempotency. */
 export async function verifyTransaction(reference: string, secret?: string): Promise<PaystackVerifyResponse['data']> {
   const res = await paystackRequest<PaystackVerifyResponse>(`/transaction/verify/${encodeURIComponent(reference)}`, { secret });
-  return res.data;
+  const data = res.data;
+  if (data.reference !== reference) throw new Error('Paystack reference mismatch');
+  if (data.status === 'success' && (data.currency !== 'GHS' || !Number.isSafeInteger(data.amount) || data.amount <= 0)) {
+    throw new Error('Invalid Paystack settlement currency or amount');
+  }
+  return data;
 }
 
 /** List banks / providers (for Ghana). Useful for UI diagnostics; not strictly required. */
@@ -210,7 +215,7 @@ export async function listBanks(country: 'GH' | 'NG' = 'GH', secret?: string): P
 
 /**
  * Verify a Paystack webhook signature. Paystack signs POSTed events with an
- * HMAC-SHA256 of the raw request body using the secret key.
+ * HMAC-SHA512 of the raw request body using the secret key.
  */
 export async function verifyWebhookSignatureAsync(rawBody: string, signatureHeader: string | null, secret?: string): Promise<boolean> {
   const key = secret || getSecret();
@@ -239,11 +244,11 @@ async function subtleVerify(cryptoObj: Crypto, secret: string, body: string, exp
   const enc = new TextEncoder();
   const keyData = enc.encode(secret);
   const key = await cryptoObj.subtle.importKey(
-    'raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw', keyData, { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']
   );
   const sig = await cryptoObj.subtle.sign('HMAC', key, enc.encode(body));
   const actual = buf2hex(new Uint8Array(sig));
-  return timingSafeEqual(actual, expectedHex.replace(/^sha256=/, '').toLowerCase());
+  return timingSafeEqual(actual, expectedHex.toLowerCase());
 }
 
 function buf2hex(buf: Uint8Array): string {

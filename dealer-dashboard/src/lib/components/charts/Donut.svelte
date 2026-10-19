@@ -41,8 +41,8 @@
   }
 </script>
 
-<div class="flex items-center gap-6">
-  <div class="relative" style="width: {size}px; height: {size}px;">
+<div class="flex flex-wrap items-center justify-center gap-6">
+  <div class="relative max-w-full shrink-0" style="width: {size}px; height: {size}px;">
     <svg
       width={size}
       height={size}
@@ -77,7 +77,7 @@
     {#if centerTitle || centerSubtitle}
       <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
         {#if centerTitle}
-          <span class="text-2xl font-semibold text-ink-primary tabular-nums">{centerTitle}</span>
+          <span class="max-w-[70%] break-words text-base font-semibold text-ink-primary tabular-nums">{centerTitle}</span>
         {/if}
         {#if centerSubtitle}
           <span class="text-xs text-ink-secondary mt-0.5">{centerSubtitle}</span>
@@ -87,7 +87,7 @@
   </div>
 
   {#if showLegend}
-    <ul class="flex flex-col gap-2 text-sm">
+    <ul class="flex min-w-0 flex-1 basis-32 flex-col gap-2 text-sm">
       {#each segments as seg, i (i)}
         {#if seg.label !== undefined}
           <li class="flex items-center gap-2.5">

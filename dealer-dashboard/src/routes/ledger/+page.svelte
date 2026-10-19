@@ -55,6 +55,7 @@
   let customers: Customer[] = [];
   let loading = true;
   let loadError: string | null = null;
+  let search = '';
   let methodFilter: PaymentMethod | 'ALL' = 'ALL';
   let expanded: string | null = null;
   let syncingPaystack = false;
@@ -90,7 +91,8 @@
   };
 
   $: total = entries.reduce((sum, entry) => sum + entry.amount, 0);
-  $: filtered = methodFilter === 'ALL' ? entries : entries.filter((e) => e.method === methodFilter);
+  $: filtered = entries.filter((e) => (methodFilter === 'ALL' || e.method === methodFilter)
+    && [e.customerName, e.imei, e.reference, e.method].some((v) => String(v ?? '').toLowerCase().includes(search.trim().toLowerCase())));
   $: methodBreakdown = paymentMethods.map((m) => ({
     label: methodStyles[m].label,
     value: entries.filter((e) => e.method === m).reduce((s, e) => s + e.amount, 0),
@@ -163,26 +165,21 @@
 </svelte:head>
 
 <div class="page">
-  <TopBar searchPlaceholder="Search transactions…" />
+  <TopBar showSearch={false} />
 
   <PageHeader
     eyebrow="Finance"
     title="Payment Ledger"
     subtitle="Recorded installment collections across all financed accounts."
   >
-    <div slot="actions" class="flex items-center gap-2">
+    <div slot="actions" class="flex flex-wrap items-center gap-2">
       <button type="button" class="btn-primary !py-2" on:click={syncPaystack} disabled={syncingPaystack}>
         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class:animate-spin={syncingPaystack}>
           <path d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0114-3m2 7a8 8 0 01-14 3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         {syncingPaystack ? 'Syncing…' : 'Sync Paystack'}
       </button>
-      <button type="button" class="btn-outline">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 5v14M5 12h14" stroke-linecap="round" />
-        </svg>
-        Export
-      </button>
+
     </div>
   </PageHeader>
 
@@ -267,6 +264,10 @@
   </div>
 
   <div class="card mt-6 flex flex-wrap items-center gap-3 p-4">
+    <label class="w-full">
+      <span class="label mb-1 block">Find a payment</span>
+      <input class="input" type="search" bind:value={search} placeholder="Customer, IMEI or full reference" />
+    </label>
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
@@ -305,7 +306,7 @@
   </div>
 
   <div class="card mt-4 overflow-hidden">
-    <div class="flex items-center justify-between px-5 py-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div>
         <p class="section-title">Collections by customer</p>
         <p class="mt-1 text-sm text-ink-secondary">Open a customer to see their payments and repayment progress, then call or message them to pay.</p>
@@ -340,7 +341,7 @@
                 <td class="px-4 py-3 text-right font-semibold text-emerald tabular-nums">{formatCurrency(group.total)}</td>
                 <td class="px-4 py-3">
                   {#if group.hasAccount}
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-100">
                         <div class="h-full rounded-full bg-emerald" style="width: {group.percent}%"></div>
                       </div>
@@ -370,10 +371,10 @@
                   <td colspan="6" class="px-4 py-3">
                     <div class="space-y-2">
                       {#each filtered.filter((e) => e.customerId === group.customerId) as entry (entry.id)}
-                        <div class="flex items-center justify-between rounded-lg border border-edge/60 bg-surface-100/60 px-3 py-2">
+                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge/60 bg-surface-100/60 px-3 py-2">
                           <div>
                             <div class="text-ink-secondary">{formatDateTime(entry.dateEpochMillis)}</div>
-                            <div class="font-mono text-2xs text-ink-muted">{entry.reference || entry.method}</div>
+                            <div class="payment-reference font-mono text-2xs text-ink-muted">{entry.reference || entry.method}</div>
                           </div>
                           <div class="font-semibold text-emerald tabular-nums">{formatCurrency(entry.amount)}</div>
                         </div>
@@ -412,7 +413,7 @@
                 <div class="text-ink-primary">{entry.customerName}</div>
                 <div class="font-mono text-2xs text-ink-muted">{entry.imei}</div>
               </td>
-              <td class="px-4 py-3 font-mono text-2xs text-ink-muted">{entry.reference}</td>
+              <td class="px-4 py-3 payment-reference font-mono text-2xs text-ink-muted">{entry.reference}</td>
               <td class="px-4 py-3">
                 <span class={methodStyles[entry.method].chip}>
                   <span class="h-1.5 w-1.5 rounded-full" style="background: {methodStyles[entry.method].color};"></span>

@@ -28,6 +28,12 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
   if (locals.dealer.role === 'BRANCH_ADMIN' && sub.branch_id !== locals.dealer.branchId) return errorResponse('Not in your branch', 403);
 
   const now = Math.floor(Date.now() / 1000);
+  const guardId = uuidv4();
+  const guard = db.prepare(`INSERT INTO payment_application_guards (id, valid)
+    VALUES (?, CASE WHEN EXISTS (SELECT 1 FROM down_payment_submissions WHERE id = ? AND status = 'pending')
+    THEN 1 ELSE 0 END)`).bind(guardId, params.id);
+  const cleanup = db.prepare('DELETE FROM payment_application_guards WHERE id = ?').bind(guardId);
+  try {
   if (action === 'confirm') {
     const amount = Number(sub.amount);
     // Submissions created by applyPayment (agent cash already credited through
@@ -38,16 +44,23 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
       const required = Number(sub.down_payment ?? 0) || 0;
       const paid = Number(sub.amount_paid) || 0;
       await db.batch([
+        guard,
         db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=?").bind(locals.dealer.id, now, now, note, params.id),
         ...(required > 0 && paid >= required && sub.down_payment_status !== 'confirmed'
           ? [db.prepare("UPDATE accounts SET down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=? WHERE id=?").bind(locals.dealer.id, now, now, sub.account_id)]
-          : [])
+          : []),
+        cleanup
       ]);
     } else {
+      const paymentId = uuidv4();
+      const reference = `down-payment:${params.id}`;
       await db.batch([
+        guard,
         db.prepare("UPDATE down_payment_submissions SET status='confirmed', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=?").bind(locals.dealer.id, now, now, note, params.id),
         db.prepare("UPDATE accounts SET amount_paid = amount_paid + ?, down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=? WHERE id=?").bind(amount, locals.dealer.id, now, now, sub.account_id),
-        db.prepare("INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at) VALUES (?, ?, ?, 'cash', ?, ?, ?)").bind(uuidv4(), sub.account_id, amount, `Down payment confirmed (${sub.imei})`, locals.dealer.id, now)
+        db.prepare("INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at) VALUES (?, ?, ?, 'cash', ?, ?, ?)").bind(paymentId, sub.account_id, amount, reference, locals.dealer.id, now),
+        db.prepare("INSERT INTO payment_receipts (reference, payment_id, account_id, amount) VALUES (?, ?, ?, ?)").bind(reference, paymentId, sub.account_id, amount),
+        cleanup
       ]);
     }
     await logActivity(db, { actor: locals.dealer!, action: 'DOWN_PAYMENT_CONFIRMED', details: `Confirmed GHS ${(amount/100).toFixed(2)} for ${sub.imei}`, accountId: sub.account_id, imei: sub.imei });
@@ -57,6 +70,7 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
   } else {
     const alreadyCredited = String(sub.reference ?? '').startsWith('payment:');
     const statements = [
+      guard,
       db.prepare("UPDATE down_payment_submissions SET status='rejected', confirmed_by=?, confirmed_at=?, updated_at=?, note=? WHERE id=?").bind(locals.dealer.id, now, now, note, params.id)
     ];
     // Already-credited submissions (agent cash via /api/payments) have their
@@ -65,10 +79,15 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
     if (!alreadyCredited) {
       statements.push(db.prepare("UPDATE accounts SET down_payment_status='rejected', updated_at=? WHERE id=?").bind(now, sub.account_id));
     }
+    statements.push(cleanup);
     await db.batch(statements);
     await logActivity(db, { actor: locals.dealer!, action: 'DOWN_PAYMENT_REJECTED', details: `Rejected down payment for ${sub.imei}: ${note ?? ''}`, accountId: sub.account_id, imei: sub.imei });
     await db.prepare("INSERT INTO notifications (id, recipient_id, type, title, message, related_entity_type, related_entity_id, created_at) VALUES (?, ?, 'DOWN_PAYMENT_REJECTED', 'Down payment rejected', ?, 'account', ?, ?)")
       .bind(uuidv4(), sub.agent_id, `Down payment for ${sub.model} (${sub.imei}) was rejected${note ? ': ' + note : ''}. Please resubmit.`, sub.account_id, now).run();
+  }
+  } catch (error) {
+    if (String(error).includes('CHECK constraint failed')) return errorResponse('Submission was already processed; refresh to see its status', 409);
+    throw error;
   }
   const updated = await db.prepare('SELECT * FROM down_payment_submissions WHERE id=?').bind(params.id).first<any>();
   return json({ id: updated.id, status: updated.status, confirmedBy: updated.confirmed_by, confirmedAt: updated.confirmed_at ? Number(updated.confirmed_at)*1000 : null });

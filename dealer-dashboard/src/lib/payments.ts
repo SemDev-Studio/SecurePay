@@ -29,6 +29,7 @@ export interface ApplyPaymentResult {
   newAmountPaid: number;
   newDue: number;          // epoch millis
   paidOff: boolean;
+  alreadyApplied?: boolean;
 }
 
 /**
@@ -38,7 +39,32 @@ export interface ApplyPaymentResult {
  * Does NOT check account scoping — caller must authorize before calling.
  */
 export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPaymentResult> {
+  const { db, accountId, amount, method, recordedBy } = input;
+  const reference = input.reference?.trim() || null;
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Amount must be positive integer pesewas');
+  return applyPaymentAttempt({ ...input, reference: reference || undefined }, 0);
+}
+
+async function applyPaymentAttempt(input: ApplyPaymentInput, attempt: number): Promise<ApplyPaymentResult> {
   const { db, accountId, amount, method, reference, recordedBy } = input;
+
+  // The receipt is committed WITH the ledger and balance, never after them.
+  // Historical references are seeded by the migration without rewriting money.
+  if (reference) {
+    const receipt = await db.prepare(
+      'SELECT payment_id, account_id, amount FROM payment_receipts WHERE reference = ?'
+    ).bind(reference).first<{ payment_id: string; account_id: string; amount: number }>();
+    if (receipt) {
+      if (receipt.account_id !== accountId || Number(receipt.amount) !== amount) {
+        throw new Error('Payment reference already belongs to a different account or amount');
+      }
+      const state = await db.prepare('SELECT amount_paid, next_payment_due, total_loan_amount FROM accounts WHERE id = ?')
+        .bind(accountId).first<{ amount_paid: number; next_payment_due: number; total_loan_amount: number }>();
+      if (!state) throw new Error('Account not found');
+      return { paymentId: receipt.payment_id, newAmountPaid: Number(state.amount_paid),
+        newDue: Number(state.next_payment_due), paidOff: Number(state.amount_paid) >= Number(state.total_loan_amount), alreadyApplied: true };
+    }
+  }
 
   // The down-payment table must exist before any payment (an agent-cash batch
   // or a webhook) writes a submission into it on a first-time database.
@@ -90,6 +116,15 @@ export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPayme
 
   const paymentId = uuidv4();
   const statements: D1PreparedStatement[] = [
+    // D1 batches are transactions. A stale snapshot fails this CHECK and rolls
+    // back the entire batch; retry then recalculates due date and balance.
+    db.prepare(`INSERT INTO payment_application_guards (id, valid)
+      SELECT ?, CASE WHEN amount_paid = ? AND next_payment_due = ?
+        AND total_loan_amount = ? AND daily_rate = ?
+        AND COALESCE(down_payment_status, '') = ?
+        AND COALESCE(down_payment, 0) = ? THEN 1 ELSE 0 END
+      FROM accounts WHERE id = ?`).bind(paymentId, currentPaid, currentDue,
+        totalLoan, dailyRate, String(account.down_payment_status ?? ''), dpRequired, accountId),
     db.prepare(
       `INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
@@ -121,6 +156,11 @@ export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPayme
       accountId
     )
   ];
+
+  if (reference) {
+    statements.push(db.prepare(`INSERT INTO payment_receipts (reference, payment_id, account_id, amount)
+      VALUES (?, ?, ?, ?)`).bind(reference, paymentId, accountId, amount));
+  }
 
   // An agent's cash toward an unsettled down payment lands on the ledger but
   // cannot self-confirm: surface it as a pending submission so an admin can
@@ -187,10 +227,25 @@ export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPayme
     }
   }
 
-  await db.batch(statements);
+  statements.push(db.prepare('DELETE FROM payment_application_guards WHERE id = ?').bind(paymentId));
+  try {
+    await db.batch(statements);
+  } catch (error) {
+    // The winner's receipt is now visible, or another distinct payment changed
+    // our snapshot. Both are safe to retry, including payments near payoff.
+    const message = String(error);
+    if (attempt < 5 && (message.includes('payment_receipts.reference') || message.includes('CHECK constraint failed'))) {
+      return applyPaymentAttempt(input, attempt + 1);
+    }
+    throw error;
+  }
 
   // Automated triggers: customer payment confirmation push + agent alert.
-  await notifyPaymentSuccess(db, input.env, { accountId, paymentId, amount, recordedBy });
+  try {
+    await notifyPaymentSuccess(db, input.env, { accountId, paymentId, amount, recordedBy });
+  } catch (error) {
+    console.error('[applyPayment] notification failed after committed payment', error);
+  }
 
   return { paymentId, newAmountPaid, newDue, paidOff };
 }
