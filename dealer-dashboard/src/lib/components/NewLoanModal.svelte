@@ -457,14 +457,15 @@
 >
   {#if phase === 'wizard'}
     <!-- M-KOPA progress dots (6 sections) -->
+    <p class="sr-only">Step {dotIndex + 1} of 6</p>
     <div class="mb-4 flex items-center justify-center gap-0" aria-hidden="true">
       {#each Array(6) as _, i}
         <span
           class="h-2.5 w-2.5 rounded-full transition-colors {i <= dotIndex ? '' : ''}"
-          style="background: {i <= dotIndex ? 'var(--brand)' : 'var(--edge, rgba(255,255,255,0.14))'};{i === dotIndex ? 'transform:scale(1.25);' : ''}"
+          style="background: {i <= dotIndex ? 'var(--brand)' : 'var(--border-strong)'};{i === dotIndex ? 'transform:scale(1.25);' : ''}"
         ></span>
         {#if i < 5}
-          <span class="mx-0.5 h-0.5 w-5 rounded" style="background: {i < dotIndex ? 'var(--brand)' : 'var(--edge, rgba(255,255,255,0.14))'}"></span>
+          <span class="mx-0.5 h-0.5 w-5 rounded" style="background: {i < dotIndex ? 'var(--brand)' : 'var(--border-strong)'}"></span>
         {/if}
       {/each}
     </div>
@@ -486,24 +487,24 @@
           <circle cx="12" cy="8" r="3.5"/><path d="M4.5 20.5a7.5 7.5 0 0115 0" stroke-linecap="round"/>
         {/if}
       </svg>
-      <p class="text-base font-bold text-ink-primary leading-snug">{STEP_TITLES[step]}</p>
+      <p class="min-w-0 break-words text-base font-bold leading-snug text-ink-primary">{STEP_TITLES[step]}</p>
     </div>
 
     {#if error}
-      <div class="mb-3 rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">{error}</div>
+      <div class="mb-3 alert-error !px-3 !py-2" role="alert">{error}</div>
     {/if}
 
     <!-- ============ INTRO ============ -->
     {#if step === 'intro'}
       <div class="flex flex-col items-center py-8 text-center">
-        <div class="flex h-36 w-36 items-center justify-center rounded-full" style="background: var(--brand-soft);">
+        <div class="flex h-28 w-28 items-center justify-center rounded-full sm:h-36 sm:w-36" style="background: var(--brand-soft);">
           <div class="flex h-24 w-24 items-center justify-center rounded-full" style="background: var(--brand-soft);">
             <svg class="h-16 w-16" style="color: var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="12" cy="8" r="3.5"/><path d="M4.5 20.5a7.5 7.5 0 0115 0" stroke-linecap="round"/>
             </svg>
           </div>
         </div>
-        <h3 class="mt-8 text-xl font-bold text-ink-primary">You're onboarding a new customer</h3>
+        <h3 class="mt-6 text-balance text-xl font-bold text-ink-primary sm:mt-8">You're onboarding a new customer</h3>
         <p class="mt-2 text-sm font-medium text-ink-muted">Let's complete their onboarding.</p>
       </div>
     {/if}
@@ -512,31 +513,31 @@
     {#if step === 'customer'}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="label" for="nl-first">First Name</label>
+          <label class="label mb-1 block" for="nl-first">First Name</label>
           <input id="nl-first" class="input" bind:value={firstName} placeholder="Daniel" />
         </div>
         <div>
-          <label class="label" for="nl-last">Surname</label>
+          <label class="label mb-1 block" for="nl-last">Surname</label>
           <input id="nl-last" class="input" bind:value={surname} placeholder="Sem" />
         </div>
         <div>
-          <label class="label" for="nl-idtype">ID Type</label>
+          <label class="label mb-1 block" for="nl-idtype">ID Type</label>
           <select id="nl-idtype" class="input" bind:value={idType}>
             <option value="" disabled>Select ID type</option>
             {#each ID_TYPES as t}<option value={t}>{t}</option>{/each}
           </select>
         </div>
         <div>
-          <label class="label" for="nl-idnum">ID Number</label>
+          <label class="label mb-1 block" for="nl-idnum">ID Number</label>
           <input id="nl-idnum" class="input font-mono" bind:value={nationalId} placeholder="GHA-XXXXXXXXX-X" />
         </div>
         <div>
-          <label class="label" for="nl-phone">Phone number</label>
-          <input id="nl-phone" class="input" bind:value={phoneNumber} placeholder="(+233) XX XXX XXXX" />
+          <label class="label mb-1 block" for="nl-phone">Phone number</label>
+          <input id="nl-phone" type="tel" class="input" bind:value={phoneNumber} placeholder="(+233) XX XXX XXXX" />
         </div>
         <div>
-          <label class="label" for="nl-other">Other Number <span class="text-ink-muted text-xs">(optional)</span></label>
-          <input id="nl-other" class="input" bind:value={otherPhone} placeholder="(+233) XX XXX XXXX" />
+          <label class="label mb-1 block" for="nl-other">Other Number <span class="text-ink-muted text-xs">(optional)</span></label>
+          <input id="nl-other" type="tel" class="input" bind:value={otherPhone} placeholder="(+233) XX XXX XXXX" />
         </div>
       </div>
     {/if}
@@ -545,18 +546,18 @@
     {#if step === 'details'}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="label" for="nl-dob">Date of Birth</label>
+          <label class="label mb-1 block" for="nl-dob">Date of Birth</label>
           <input id="nl-dob" type="date" class="input" bind:value={dateOfBirthIso} min="1930-01-01" max="2012-12-31" />
         </div>
         <div>
-          <label class="label" for="nl-marital">Marital Status</label>
+          <label class="label mb-1 block" for="nl-marital">Marital Status</label>
           <select id="nl-marital" class="input" bind:value={maritalStatus}>
             <option value="" disabled>Select</option>
             {#each MARITAL_STATUSES as m}<option value={m}>{m}</option>{/each}
           </select>
         </div>
         <div>
-          <label class="label" for="nl-employ">Employment status</label>
+          <label class="label mb-1 block" for="nl-employ">Employment status</label>
           <select id="nl-employ" class="input" bind:value={employmentStatus}>
             <option value="" disabled>Select</option>
             {#each EMPLOYMENT_STATUSES as s}<option value={s}>{s}</option>{/each}
@@ -564,7 +565,7 @@
         </div>
         <div>
           <p class="label">Gender</p>
-          <div class="flex items-center gap-4 pt-1.5">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1.5">
             {#each GENDERS as g}
               <label class="flex items-center gap-2 text-sm text-ink-primary cursor-pointer">
                 <input type="radio" name="nl-gender" value={g} bind:group={gender} class="h-4 w-4" style="accent-color: var(--brand);" /> {g}
@@ -574,7 +575,7 @@
         </div>
         <div class="sm:col-span-2">
           <p class="label">Is the customer the user?</p>
-          <div class="flex items-center gap-4 pt-1.5">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1.5">
             {#each [['yes', 'Yes'], ['no', 'No']] as [v, l]}
               <label class="flex items-center gap-2 text-sm text-ink-primary cursor-pointer">
                 <input type="radio" name="nl-user" value={v} bind:group={isCustomerUser} class="h-4 w-4" style="accent-color: var(--brand);" /> {l}
@@ -592,19 +593,19 @@
           <p class="section-title mb-2">Next of kin</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label class="label" for="nl-kin-name">Full name</label>
+              <label class="label mb-1 block" for="nl-kin-name">Full name</label>
               <input id="nl-kin-name" class="input" bind:value={kinName} placeholder="e.g. Ama Mensah" />
             </div>
             <div>
-              <label class="label" for="nl-kin-rel">Relationship</label>
+              <label class="label mb-1 block" for="nl-kin-rel">Relationship</label>
               <select id="nl-kin-rel" class="input" bind:value={kinRelation}>
                 <option value="" disabled>Select</option>
                 {#each RELATIONS as r}<option value={r}>{r}</option>{/each}
               </select>
             </div>
             <div>
-              <label class="label" for="nl-kin-phone">Phone number</label>
-              <input id="nl-kin-phone" class="input" bind:value={kinPhone} placeholder="024 xxx xxxx" />
+              <label class="label mb-1 block" for="nl-kin-phone">Phone number</label>
+              <input id="nl-kin-phone" type="tel" class="input" bind:value={kinPhone} placeholder="024 xxx xxxx" />
             </div>
           </div>
         </div>
@@ -612,12 +613,12 @@
           <p class="section-title mb-2">Referee</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label class="label" for="nl-ref-name">Full name</label>
+              <label class="label mb-1 block" for="nl-ref-name">Full name</label>
               <input id="nl-ref-name" class="input" bind:value={refereeName} placeholder="e.g. Kwame Owusu" />
             </div>
             <div>
-              <label class="label" for="nl-ref-phone">Phone number</label>
-              <input id="nl-ref-phone" class="input" bind:value={refereePhone} placeholder="055 xxx xxxx" />
+              <label class="label mb-1 block" for="nl-ref-phone">Phone number</label>
+              <input id="nl-ref-phone" type="tel" class="input" bind:value={refereePhone} placeholder="055 xxx xxxx" />
             </div>
           </div>
         </div>
@@ -626,22 +627,22 @@
           <p class="mb-2 text-xs text-ink-muted">The guarantor co-signs the financing agreement and can be contacted on default.</p>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label class="label" for="nl-g-name">Full name</label>
+              <label class="label mb-1 block" for="nl-g-name">Full name</label>
               <input id="nl-g-name" class="input" bind:value={guarantorName} placeholder="e.g. Kofi Boateng" />
             </div>
             <div>
-              <label class="label" for="nl-g-rel">Relationship</label>
+              <label class="label mb-1 block" for="nl-g-rel">Relationship</label>
               <select id="nl-g-rel" class="input" bind:value={guarantorRelation}>
                 <option value="" disabled>Select</option>
                 {#each RELATIONS as r}<option value={r}>{r}</option>{/each}
               </select>
             </div>
             <div>
-              <label class="label" for="nl-g-phone">Phone number</label>
-              <input id="nl-g-phone" class="input" bind:value={guarantorPhone} placeholder="020 xxx xxxx" />
+              <label class="label mb-1 block" for="nl-g-phone">Phone number</label>
+              <input id="nl-g-phone" type="tel" class="input" bind:value={guarantorPhone} placeholder="020 xxx xxxx" />
             </div>
             <div>
-              <label class="label" for="nl-g-id">ID number</label>
+              <label class="label mb-1 block" for="nl-g-id">ID number</label>
               <input id="nl-g-id" class="input" bind:value={guarantorId} placeholder="Ghana Card / Voter / Passport" />
             </div>
           </div>
@@ -658,16 +659,16 @@
           { key: 'back', label: 'Identity document (back)', data: idBackData },
           { key: 'selfie', label: 'Customer photo', data: selfieData }
         ] as item (item.key)}
-          <div class="rounded-lg border {item.data ? 'border-emerald/50' : 'border-dashed border-edge'} bg-surface-100 p-2.5">
-            <p class="mb-2 text-xs font-semibold text-ink-primary">{item.label}</p>
-            <label class="relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-md bg-surface-200/60 hover:bg-hover">
+          <div class="min-w-0 rounded-lg border {item.data ? 'border-emerald/50' : 'border-dashed border-edge'} bg-surface-100 p-2.5">
+            <p class="mb-2 truncate text-xs font-semibold text-ink-primary" title={item.label}>{item.label}</p>
+            <label class="relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-md bg-surface-200 hover:bg-hover">
               {#if item.data}
                 <img src={item.data} alt={item.label} class="absolute inset-0 h-full w-full object-cover" />
                 <span class="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-md bg-emerald px-1.5 py-0.5 text-2xs font-bold text-white">
                   <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Passed
                 </span>
               {:else}
-                <span class="flex flex-col items-center gap-1 text-ink-muted">
+                <span class="flex flex-col items-center gap-1 px-2 text-center text-ink-muted">
                   <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
                   <span class="text-2xs font-medium">Required · tap to attach</span>
                 </span>
@@ -686,25 +687,25 @@
     {#if step === 'location'}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="label" for="nl-region">Region</label>
+          <label class="label mb-1 block" for="nl-region">Region</label>
           <select id="nl-region" class="input" bind:value={region} on:change={() => (district = '')}>
             <option value="" disabled>Select region</option>
             {#each REGION_NAMES as r}<option value={r}>{r}</option>{/each}
           </select>
         </div>
         <div>
-          <label class="label" for="nl-district">District</label>
+          <label class="label mb-1 block" for="nl-district">District</label>
           <select id="nl-district" class="input" bind:value={district} disabled={region === ''}>
             <option value="" disabled>Select district</option>
             {#each REGIONS[region] ?? [] as d}<option value={d}>{d}</option>{/each}
           </select>
         </div>
         <div>
-          <label class="label" for="nl-address">Physical Address</label>
+          <label class="label mb-1 block" for="nl-address">Physical Address</label>
           <input id="nl-address" class="input" bind:value={physicalAddress} placeholder="e.g. Market" />
         </div>
         <div>
-          <label class="label" for="nl-lang">Preferred Language</label>
+          <label class="label mb-1 block" for="nl-lang">Preferred Language</label>
           <select id="nl-lang" class="input" bind:value={preferredLanguage}>
             <option value="" disabled>Select</option>
             {#each LANGUAGES as l}<option value={l}>{l}</option>{/each}
@@ -719,22 +720,23 @@
       {#if loadingDevices}
         <p class="text-xs text-ink-muted">Refreshing stock…</p>
       {/if}
-      <div class="max-h-72 space-y-3 overflow-y-auto pr-1">
+      <div class="max-h-72 space-y-3 overflow-y-auto overscroll-contain pr-1">
         {#each Object.entries(serialGroups) as [model, devices] (model)}
-          <p class="text-xs font-bold text-ink-primary">{model}</p>
+          <p class="truncate text-xs font-bold text-ink-primary" title={model}>{model}</p>
           <div class="space-y-2">
             {#each devices as d (d.id)}
               <button
                 type="button"
                 on:click={() => pickStockDevice(d)}
-                class="flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors {selectedStockId === d.id ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-edge bg-surface-100 hover:bg-hover'}"
+                aria-pressed={selectedStockId === d.id}
+                class="flex w-full min-w-0 items-center gap-3 rounded-lg border p-3 text-left transition-colors {selectedStockId === d.id ? 'border-[var(--brand)] bg-[var(--brand-soft)]' : 'border-edge bg-surface-100 hover:bg-hover'}"
               >
-                <span class="flex h-4 w-4 items-center justify-center rounded-full border-2 {selectedStockId === d.id ? 'border-[var(--brand)]' : 'border-ink-muted'}">
+                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 {selectedStockId === d.id ? 'border-[var(--brand)]' : 'border-ink-muted'}">
                   {#if selectedStockId === d.id}<span class="h-2 w-2 rounded-full" style="background: var(--brand);"></span>{/if}
                 </span>
-                <span>
-                  <span class="block text-sm font-bold text-ink-primary">{d.model} ~ {d.imei.slice(-4)}</span>
-                  <span class="block font-mono text-2xs text-ink-muted">{d.imei}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-bold text-ink-primary" title={d.model}>{d.model} ~ {d.imei.slice(-4)}</span>
+                  <span class="block truncate font-mono text-2xs text-ink-muted">{d.imei}</span>
                 </span>
               </button>
             {/each}
@@ -753,11 +755,11 @@
         {#if manualSerial}
           <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label class="label" for="nl-imei">IMEI (15 digits)</label>
+              <label class="label mb-1 block" for="nl-imei">IMEI (15 digits)</label>
               <input id="nl-imei" class="input font-mono" bind:value={imei} maxlength={15} placeholder="35xxxxxxxxxxxxx" />
             </div>
             <div>
-              <label class="label" for="nl-model">Device model</label>
+              <label class="label mb-1 block" for="nl-model">Device model</label>
               <input id="nl-model" class="input" bind:value={deviceModel} placeholder="e.g. Samsung A07 4/64" />
             </div>
             <label class="sm:col-span-2 flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
@@ -772,23 +774,23 @@
 
     <!-- ============ OFFERS ============ -->
     {#if step === 'offers'}
-      <div class="mb-2 flex items-center justify-between">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span class="text-xs text-ink-muted">Device IMEI</span>
-        <span class="font-mono text-sm font-bold text-ink-primary">{imei}</span>
+        <span class="break-all font-mono text-sm font-bold text-ink-primary">{imei}</span>
       </div>
       <div class="mb-3 flex justify-end">
         <button type="button" class="rounded-full border px-3 py-1 text-xs font-bold" style="border-color: var(--brand); color: var(--brand);" on:click={() => stepTo('product')}>Change product</button>
       </div>
       {#if pricingLocked}
-        <div class="mb-3 rounded-lg border border-amber/30 bg-amber/10 p-3 flex items-start gap-2">
+        <div class="mb-3 flex items-start gap-2 rounded-lg border border-amber/30 bg-amber/10 p-3">
           <svg class="h-4 w-4 shrink-0 text-amber mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
           <p class="text-xs font-semibold text-amber">Admin-set price — you cannot change the financial terms. The system loaded the fixed plan for this device.</p>
         </div>
         <div class="rounded-lg border p-3.5 bg-surface-100">
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Total price</p><p class="text-sm font-bold text-ink-primary">{formatCurrency(totalCents)}</p></div>
+            <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Total price</p><p class="num text-sm font-bold text-ink-primary">{formatCurrency(totalCents)}</p></div>
             <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Repayment period</p><p class="text-sm font-bold text-ink-primary">{termDaysValue} days</p></div>
-            <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Daily rate</p><p class="text-sm font-bold text-ink-primary">{formatCurrency(dailyCents)}/day</p></div>
+            <div><p class="text-2xs uppercase tracking-wide text-ink-muted">Daily rate</p><p class="num text-sm font-bold text-ink-primary">{formatCurrency(dailyCents)}/day</p></div>
           </div>
           <p class="mt-2 text-2xs text-ink-muted">Down payment: {agreementMoney(downCents)}</p>
         </div>
@@ -798,22 +800,22 @@
         <div class="rounded-lg border p-3.5" style="border-color: var(--brand);">
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label class="label" for="nl-total">Total price (GH₵)</label>
+              <label class="label mb-1 block" for="nl-total">Total price (GH₵)</label>
               <input id="nl-total" type="number" step="0.01" min="0" class="input" bind:value={totalAmount} placeholder="2277.80" />
             </div>
             <div>
-              <label class="label" for="nl-term">Repayment period (days)</label>
+              <label class="label mb-1 block" for="nl-term">Repayment period (days)</label>
               <input id="nl-term" type="number" min="1" class="input" bind:value={termDays} placeholder="119" />
             </div>
             <div>
-              <label class="label" for="nl-daily">Daily rate (GH₵)</label>
+              <label class="label mb-1 block" for="nl-daily">Daily rate (GH₵)</label>
               <input id="nl-daily" type="number" step="0.01" min="0" class="input" bind:value={dailyRate} placeholder="16.20" />
             </div>
           </div>
           {#if suggestedDaily > 0}
-            <div class="mt-3 flex items-center justify-between">
-              <p class="text-2xs text-ink-muted">Suggested {formatCurrency(suggestedDaily)} / day to clear the balance in {termDaysValue} days</p>
-              <button type="button" class="text-xs font-bold" style="color: var(--brand);" on:click={useSuggestedDaily}>Use</button>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p class="min-w-0 flex-1 text-2xs text-ink-muted">Suggested {formatCurrency(suggestedDaily)} / day to clear the balance in {termDaysValue} days</p>
+              <button type="button" class="shrink-0 rounded-md px-2 py-1 text-xs font-bold hover:bg-hover" style="color: var(--brand);" on:click={useSuggestedDaily}>Use</button>
             </div>
           {/if}
         </div>
@@ -829,9 +831,9 @@
             <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
             Daily repayment rate {formatCurrency(dailyCents)}
           </p>
-          <div class="mt-2.5 flex items-center justify-between">
-            <span class="rounded-full bg-surface-200 px-2.5 py-1 text-2xs font-bold text-ink-muted">{termDaysValue} DAYS</span>
-            <span class="text-sm font-bold text-ink-primary">Total {formatCurrency(totalCents)}</span>
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span class="whitespace-nowrap rounded-full bg-surface-200 px-2.5 py-1 text-2xs font-bold text-ink-muted">{termDaysValue} DAYS</span>
+            <span class="num text-sm font-bold text-ink-primary">Total {formatCurrency(totalCents)}</span>
           </div>
         </div>
       {/if}
@@ -841,15 +843,15 @@
     {#if step === 'loan'}
       <div class="rounded-lg border border-edge bg-surface-100 p-3.5">
         <p class="text-2xs uppercase tracking-wide text-ink-muted">DEVICE IMEI</p>
-        <p class="font-mono text-base font-bold text-ink-primary">{imei}</p>
+        <p class="break-all font-mono text-base font-bold text-ink-primary">{imei}</p>
       </div>
       <p class="mt-4 mb-2 text-sm text-ink-muted">Loan details</p>
       <div class="rounded-lg p-4" style="background: linear-gradient(135deg, var(--brand), var(--brand-dim, #8C701E)); color: #141414;">
         <div class="flex items-center gap-2.5">
-          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/25">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/25">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>
           </span>
-          <p class="text-sm font-bold">{planName}</p>
+          <p class="min-w-0 break-words text-sm font-bold">{planName}</p>
         </div>
         <div class="mt-2.5 space-y-1.5 text-xs font-semibold">
           <p class="flex items-center gap-1.5">
@@ -865,7 +867,7 @@
             Repayment Period {termDaysValue} Days
           </p>
         </div>
-        <p class="mt-3 text-right text-sm font-extrabold">Total loan amount {agreementMoney(totalCents)}</p>
+        <p class="mt-3 text-right text-sm font-extrabold">Total loan amount <span class="num">{agreementMoney(totalCents)}</span></p>
       </div>
       <div class="mt-4">
         {#if pricingLocked}
@@ -874,7 +876,7 @@
             <p class="text-sm font-bold text-ink-primary">{agreementMoney(downCents)} — collected in cash and submitted to admin for confirmation</p>
           </div>
         {:else}
-          <label class="label" for="nl-down">Initial payment (deposit)</label>
+          <label class="label mb-1 block" for="nl-down">Initial payment (deposit)</label>
           <input id="nl-down" type="number" step="0.01" min="0" class="input" bind:value={downPayment} />
           <p class="mt-1 text-2xs text-ink-muted">Any amount from 0 up to the total price {formatCurrency(totalCents)}</p>
         {/if}
@@ -908,21 +910,21 @@
 
     <!-- ============ CONSENT + AGREEMENT + SIGNATURE ============ -->
     {#if step === 'consent'}
-      <div class="mb-3 flex items-center gap-2.5">
+      <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span class="text-xl font-black text-ink-primary">Touch Base</span>
-        <span class="h-3.5 w-3.5 rounded-full" style="background: var(--brand);"></span>
-        <span class="ml-auto text-sm font-bold" style="color: var(--brand);">CUSTOMER CONSENT</span>
+        <span class="h-3.5 w-3.5 shrink-0 rounded-full" style="background: var(--brand);" aria-hidden="true"></span>
+        <span class="ml-auto whitespace-nowrap text-sm font-bold" style="color: var(--brand);">CUSTOMER CONSENT</span>
       </div>
 
-      <div class="rounded border border-edge bg-surface-100/40">
-        <div class="flex items-center justify-between border-b border-edge px-3 py-2">
+      <div class="rounded border border-edge bg-surface-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-3 py-2">
           <p class="text-2xs font-bold uppercase tracking-wide text-ink-muted">Device Financing Agreement</p>
           <div class="flex items-center gap-3">
             <button type="button" class="text-2xs font-bold" style="color: var(--brand);" on:click={() => (agreementOpen = true)}>Read full screen</button>
             <button type="button" class="text-2xs font-bold" style="color: var(--brand);" on:click={printAgreement}>Print</button>
           </div>
         </div>
-        <pre class="max-h-60 overflow-y-auto whitespace-pre-wrap px-3 py-2.5 font-sans text-xs leading-relaxed text-ink-primary">{agreementText}</pre>
+        <pre class="max-h-60 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words px-3 py-2.5 font-sans text-xs leading-relaxed text-ink-primary">{agreementText}</pre>
       </div>
 
       <label class="mt-3 flex cursor-pointer items-start gap-2.5">
@@ -952,7 +954,7 @@
             <img src={signatureDataUrl} alt="Customer signature" class="h-40 w-full object-contain" />
             <button
               type="button"
-              class="absolute bottom-1.5 right-1.5 rounded bg-surface-200/90 px-2 py-1 text-2xs font-bold text-ink-primary"
+              class="absolute bottom-1.5 right-1.5 rounded border border-edge bg-surface-200 px-2 py-1 text-2xs font-bold text-ink-primary shadow-sm"
               on:click={sigClear}
             >Re-sign</button>
           </div>
@@ -970,19 +972,19 @@
         <p class="mt-1 text-sm text-ink-muted">Give these one-time credentials to the customer.</p>
       </div>
       <div class="space-y-2 rounded-lg border border-edge bg-surface-100 p-4 text-left font-mono text-sm">
-        <div class="flex justify-between gap-4">
-          <span class="text-ink-muted">Account #</span>
-          <span class="text-ink-primary">{result.accountNumber}</span>
+        <div class="flex min-w-0 justify-between gap-4">
+          <span class="shrink-0 text-ink-muted">Account #</span>
+          <span class="min-w-0 break-all text-right text-ink-primary">{result.accountNumber}</span>
         </div>
         {#if result.temporaryPin}
-          <div class="flex justify-between gap-4">
-            <span class="text-ink-muted">Temporary PIN</span>
-            <span class="font-semibold tracking-widest text-emerald">{result.temporaryPin}</span>
+          <div class="flex min-w-0 justify-between gap-4">
+            <span class="shrink-0 text-ink-muted">Temporary PIN</span>
+            <span class="min-w-0 break-all text-right font-semibold tracking-widest text-emerald">{result.temporaryPin}</span>
           </div>
         {/if}
-        <div class="flex justify-between gap-4">
-          <span class="text-ink-muted">IMEI</span>
-          <span class="text-ink-primary">{result.deviceImei}</span>
+        <div class="flex min-w-0 justify-between gap-4">
+          <span class="shrink-0 text-ink-muted">IMEI</span>
+          <span class="min-w-0 break-all text-right text-ink-primary">{result.deviceImei}</span>
         </div>
       </div>
       <p class="rounded-lg border border-amber/25 bg-amber/10 p-3 text-left text-xs text-amber">
@@ -1011,23 +1013,23 @@
           </button>
         {/if}
         {#if step === 'consent'}
-          <button class="btn-primary flex-1 !py-3" on:click={submit} disabled={!stepValid || submitting}>
+          <button type="button" class="btn-primary flex-1 !py-3" on:click={submit} disabled={!stepValid || submitting}>
             {#if submitting}
-              <span class="h-4 w-4 animate-spin rounded-full border-2 border-[color:var(--avatar-text)] border-t-transparent"></span>
+              <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>
               Submitting…
             {:else}AGREE & SUBMIT{/if}
           </button>
         {:else}
-          <button class="btn-primary flex-1 !py-3" on:click={next} disabled={!stepValid}>
+          <button type="button" class="btn-primary flex-1 !py-3" on:click={next} disabled={!stepValid}>
             {step === 'intro' ? 'CONTINUE' : 'NEXT'}
           </button>
         {/if}
       </div>
     {:else}
-      <div class="flex w-full flex-wrap items-center justify-end gap-2">
-        <button class="btn-outline" on:click={printAgreement}>Print agreement</button>
-        <button class="btn-outline" on:click={close}>Done</button>
-        <button class="btn-primary" on:click={goToProvision}>
+      <div class="flex w-full flex-wrap items-center justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
+        <button type="button" class="btn-outline" on:click={printAgreement}>Print agreement</button>
+        <button type="button" class="btn-outline" on:click={close}>Done</button>
+        <button type="button" class="btn-primary" on:click={goToProvision}>
           Generate provisioning QR
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -1038,14 +1040,19 @@
 
 <!-- Full-screen agreement reader -->
 {#if agreementOpen}
-  <div class="fixed inset-0 z-[70] flex flex-col bg-surface-200/98 backdrop-blur-sm">
-    <div class="flex items-center gap-3 border-b border-edge px-4 py-3">
-      <button type="button" class="btn-ghost !px-2 !py-1 text-sm" on:click={() => (agreementOpen = false)}>← Close</button>
-      <p class="text-sm font-bold text-ink-primary">Device Financing Agreement — {customerName || 'New customer'}</p>
-      <div class="ml-auto">
-        <button type="button" class="btn-outline !py-1 !px-3 text-xs" on:click={printAgreement}>Print</button>
-      </div>
+  <div class="fixed inset-0 z-[70] flex flex-col bg-surface-200" role="dialog" aria-modal="true" aria-label="Device Financing Agreement">
+    <div class="flex shrink-0 items-center gap-2 border-b border-edge px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+      <button type="button" class="btn-ghost btn-sm shrink-0" on:click={() => (agreementOpen = false)}>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Close
+      </button>
+      <p class="min-w-0 flex-1 truncate text-sm font-bold text-ink-primary" title="Device Financing Agreement — {customerName || 'New customer'}">
+        <span class="hidden sm:inline">Device Financing Agreement — </span>{customerName || 'New customer'}
+      </p>
+      <button type="button" class="btn-outline btn-sm shrink-0" on:click={printAgreement}>Print</button>
     </div>
-    <pre class="flex-1 overflow-y-auto whitespace-pre-wrap px-6 py-4 font-sans text-sm leading-relaxed text-ink-primary">{agreementText}</pre>
+    <pre class="min-h-0 flex-1 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words px-4 py-4 pb-safe font-sans text-sm leading-relaxed text-ink-primary sm:px-6">{agreementText}</pre>
   </div>
 {/if}

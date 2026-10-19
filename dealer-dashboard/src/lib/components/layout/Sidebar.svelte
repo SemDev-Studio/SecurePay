@@ -99,46 +99,62 @@
     return (name || 'DD').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   }
 
+  function onWindowKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && $sidebarOpen) sidebarOpen.set(false);
+  }
+
   $: pathname = $page.url.pathname;
   $: userRole = $dealer?.role || 'SUPER_ADMIN';
   $: canViewRequests = userRole === 'SUPER_ADMIN' || userRole === 'AGENCY_OWNER' || userRole === 'BRANCH_ADMIN';
 </script>
 
+<svelte:window on:keydown={onWindowKey} />
+
 {#if $sidebarOpen}
   <div
-    class="fixed inset-0 z-40 bg-black/50 md:hidden"
+    class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] md:hidden"
     on:click={() => sidebarOpen.set(false)}
     role="presentation"
   ></div>
 {/if}
 
 <aside
-  class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-edge transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen md:w-64 md:translate-x-0
-         {$sidebarOpen ? 'translate-x-0' : '-translate-x-full'}"
+  class="fixed inset-y-0 left-0 z-50 flex w-[17rem] max-w-[85vw] shrink-0 flex-col border-r border-edge transition-transform duration-200 ease-out md:sticky md:top-0 md:z-30 md:h-screen md:w-60 md:max-w-none md:translate-x-0 lg:w-64
+         {$sidebarOpen ? 'translate-x-0 shadow-card-hover' : '-translate-x-full'}"
   style="background-color: var(--bg-sidebar);"
   aria-label="Primary navigation"
 >
   <!-- Logo / brand -->
-  <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+  <div class="flex items-center gap-3 px-5 pb-4 pt-5">
     <img
       src="/branding/touchbase-mark-64.png"
       alt="Touch Base"
-      class="h-10 w-10 rounded-lg object-contain p-1"
+      class="h-10 w-10 shrink-0 rounded-lg object-contain p-1"
       style="background: linear-gradient(135deg, #D4AF37 0%, #B8941F 100%);"
       loading="eager"
     />
-    <div class="leading-tight">
-      <p class="text-[15px] font-semibold text-ink-primary">Touch Base</p>
-      <p class="text-[11px] text-ink-muted">Dealer Console</p>
+    <div class="min-w-0 flex-1 leading-tight">
+      <p class="truncate text-[15px] font-semibold text-ink-primary">Touch Base</p>
+      <p class="truncate text-[11px] text-ink-muted">Dealer Console</p>
     </div>
+    <button
+      type="button"
+      class="btn-ghost btn-icon h-8 w-8 md:hidden"
+      on:click={() => sidebarOpen.set(false)}
+      aria-label="Close navigation"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M6 6l12 12M6 18L18 6" stroke-linecap="round" />
+      </svg>
+    </button>
   </div>
 
-  <nav class="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pb-3 pt-2">
+  <nav class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 pb-3 pt-2" aria-label="Main">
     {#each groups as group (group.label)}
       {@const visibleItems = group.items.filter(item => canAccessItem(item, userRole))}
       {#if visibleItems.length > 0}
         <div class="flex flex-col gap-1">
-          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1">{group.label}</p>
+          <p class="mb-1 truncate px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{group.label}</p>
           {#each visibleItems as item (item.href)}
             {@const active = isActive(item.href, pathname)}
             {@const showPendingBadge = item.href === '/agent-requests' && canViewRequests && pendingAgentRequests > 0}
@@ -146,7 +162,8 @@
               href={item.href}
               on:click={() => sidebarOpen.set(false)}
               aria-current={active ? 'page' : undefined}
-              class="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
+              title={item.label}
+              class="group relative flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
                      {active ? '' : 'text-ink-secondary hover:bg-hover hover:text-ink-primary'}"
               style={active ? 'background-color: var(--brand-soft); color: var(--brand);' : ''}
             >
@@ -154,7 +171,7 @@
                 <span class="nav-active-indicator" aria-hidden="true"></span>
               {/if}
               <span
-                class="flex h-7 w-7 items-center justify-center rounded-md
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md
                        {active ? '' : 'text-ink-muted group-hover:text-ink-secondary'}"
                 style={active ? 'background-color: var(--brand-soft); color: var(--brand);' : ''}
               >
@@ -171,9 +188,12 @@
                   <path d={item.icon} />
                 </svg>
               </span>
-              <span class="flex-1 truncate">{item.label}</span>
+              <span class="min-w-0 flex-1 truncate">{item.label}</span>
               {#if showPendingBadge}
-                <span class="inline-flex min-w-[20px] items-center justify-center rounded-md bg-amber/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber border border-amber/20 tabular-nums">
+                <span
+                  class="inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-md border border-amber/20 bg-amber/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber"
+                  aria-label="{pendingAgentRequests} pending"
+                >
                   {pendingAgentRequests}
                 </span>
               {/if}
@@ -184,21 +204,22 @@
     {/each}
   </nav>
 
-  <div class="border-t border-edge px-3 py-3">
+  <div class="border-t border-edge px-3 py-3 pb-safe">
     <button
       type="button"
       on:click={async () => { await logout(); goto('/login'); }}
-      class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-hover"
+      class="flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-hover"
+      title="Sign out"
+      aria-label="Sign out {$dealer?.name || ''}"
     >
-      <span class="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background-color: var(--brand);">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background-color: var(--brand);">
         {$dealer ? getInitials($dealer.name || 'DD') : 'DD'}
       </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-medium text-ink-primary truncate">{$dealer?.name || 'Demo Dealer'}</span>
-        <span class="block text-[11px] text-ink-muted truncate">{$dealer?.email || 'dealer@touchbase.app'}</span>
-
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-sm font-medium text-ink-primary">{$dealer?.name || 'Demo Dealer'}</span>
+        <span class="block truncate text-[11px] text-ink-muted">{$dealer?.email || 'dealer@touchbase.app'}</span>
       </span>
-      <svg class="h-4 w-4 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </button>

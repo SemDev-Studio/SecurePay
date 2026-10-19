@@ -118,7 +118,7 @@
     subtitle="Payments that were credited more than once. Exact duplicates share a Paystack reference and are safe to remove; suspected twins are identical manual entries recorded minutes apart and need a human check."
   >
     <svelte:fragment slot="actions">
-      <button class="btn-outline" on:click={load} disabled={loading || busy}>{loading ? 'Scanning…' : 'Re-scan'}</button>
+      <button type="button" class="btn-outline" on:click={load} disabled={loading || busy}>{loading ? 'Scanning…' : 'Re-scan'}</button>
     </svelte:fragment>
   </PageHeader>
 
@@ -126,43 +126,47 @@
     <div class="card p-8 text-center text-sm text-ink-muted">Only administrators can review duplicate payments.</div>
   {:else}
     {#if error}
-      <div class="mb-4 rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson">{error}</div>
+      <div class="mb-4 alert-error" role="alert">{error}</div>
     {/if}
     {#if result}
-      <div class="mb-4 rounded-lg border border-emerald/20 bg-emerald/10 px-4 py-3 text-sm text-emerald">
+      <div class="mb-4 break-words rounded-lg border border-emerald/20 bg-emerald/10 px-4 py-3 text-sm text-emerald" role="status">
         Removed {result.voided} duplicate payment(s); customer balances reduced by {formatCurrency(result.balanceCorrected)} in total.
         {#if result.failed.length}<span class="block text-crimson">{result.failed.length} could not be removed: {result.failed.map((f) => f.error).join('; ')}</span>{/if}
         {#each result.warnings as w}<span class="block text-amber">{w.warning}</span>{/each}
       </div>
     {/if}
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-2">
+    <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <button
-        class="card card-hover p-4 text-left {tab === 'exact' ? 'ring-2 ring-[var(--brand)]' : ''}"
+        type="button"
+        aria-pressed={tab === 'exact'}
+        class="card card-hover min-w-0 p-4 text-left {tab === 'exact' ? 'ring-2 ring-[var(--brand)]' : ''}"
         on:click={() => (tab = 'exact')}
       >
-        <p class="text-xs font-medium uppercase tracking-wide text-ink-muted">Exact duplicates</p>
+        <p class="truncate text-xs font-medium uppercase tracking-wide text-ink-muted">Exact duplicates</p>
         <p class="mt-1 text-2xl font-semibold text-ink-primary tabular-nums">{report?.summary.exactGroups ?? '—'}</p>
-        <p class="mt-0.5 text-sm text-ink-secondary">Over-credited {formatCurrency(report?.summary.exactExcess ?? 0)}</p>
+        <p class="mt-0.5 truncate text-sm text-ink-secondary">Over-credited <span class="num">{formatCurrency(report?.summary.exactExcess ?? 0)}</span></p>
       </button>
       <button
-        class="card card-hover p-4 text-left {tab === 'suspected' ? 'ring-2 ring-[var(--brand)]' : ''}"
+        type="button"
+        aria-pressed={tab === 'suspected'}
+        class="card card-hover min-w-0 p-4 text-left {tab === 'suspected' ? 'ring-2 ring-[var(--brand)]' : ''}"
         on:click={() => (tab = 'suspected')}
       >
-        <p class="text-xs font-medium uppercase tracking-wide text-ink-muted">Suspected twins</p>
+        <p class="truncate text-xs font-medium uppercase tracking-wide text-ink-muted">Suspected twins</p>
         <p class="mt-1 text-2xl font-semibold text-ink-primary tabular-nums">{report?.summary.suspectedGroups ?? '—'}</p>
-        <p class="mt-0.5 text-sm text-ink-secondary">Possible excess {formatCurrency(report?.summary.suspectedExcess ?? 0)}</p>
+        <p class="mt-0.5 truncate text-sm text-ink-secondary">Possible excess <span class="num">{formatCurrency(report?.summary.suspectedExcess ?? 0)}</span></p>
       </button>
     </div>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
       {#if tab === 'exact'}
-        <button class="btn-crimson" on:click={fixExact} disabled={busy || !report || report.summary.exactGroups === 0}>
+        <button type="button" class="btn-crimson" on:click={fixExact} disabled={busy || !report || report.summary.exactGroups === 0}>
           {busy ? 'Fixing…' : 'Remove all exact duplicates'}
         </button>
         <span class="text-xs text-ink-muted">Keeps the first credit of every reference.</span>
       {:else}
-        <button class="btn-crimson" on:click={voidSelected} disabled={busy || selected.size === 0}>
+        <button type="button" class="btn-crimson" on:click={voidSelected} disabled={busy || selected.size === 0}>
           {busy ? 'Voiding…' : `Void selected (${selected.size})`}
         </button>
         {#if selected.size > 0}<span class="text-xs text-ink-muted">{formatCurrency(selectedTotal)} selected</span>{/if}
@@ -182,39 +186,39 @@
           <div class="card overflow-hidden">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-4 py-3">
               <div class="min-w-0">
-                <p class="truncate font-medium text-ink-primary">{g.customerName}</p>
+                <p class="truncate font-medium text-ink-primary" title={g.customerName}>{g.customerName}</p>
                 <p class="truncate text-xs text-ink-muted">
                   {g.imei ? `IMEI ${g.imei} · ` : ''}{g.kind === 'exact' ? `Ref ${cleanRef(g.keep.reference)}` : `${methodLabel(g.keep.method)} by ${g.keep.recordedByName ?? g.keep.recordedBy}`}
                 </p>
               </div>
-              <div class="flex items-center gap-2">
-                <span class="{g.kind === 'exact' ? 'chip-crimson' : 'chip-amber'}">+{formatCurrency(g.excessAmount)} extra</span>
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <span class="{g.kind === 'exact' ? 'chip-crimson' : 'chip-amber'} tabular-nums">+{formatCurrency(g.excessAmount)} extra</span>
                 {#if g.kind === 'suspected'}
-                  <button class="btn-ghost !px-2 !py-1 text-xs" on:click={() => toggleGroup(g)}>
+                  <button type="button" class="btn-ghost btn-sm" on:click={() => toggleGroup(g)}>
                     {g.extras.every((e) => selected.has(e.id)) ? 'Unselect' : 'Select extras'}
                   </button>
                 {/if}
               </div>
             </div>
             <ul class="divide-y divide-edge text-sm">
-              <li class="flex items-center gap-3 px-4 py-2.5">
-                <span class="w-4"></span>
+              <li class="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
+                <span class="w-4 shrink-0"></span>
                 <span class="chip-emerald shrink-0">Keep</span>
                 <span class="min-w-0 flex-1 truncate text-ink-secondary">{formatDateTime(g.keep.createdAtMillis)}</span>
-                <span class="shrink-0 font-semibold tabular-nums text-ink-primary">{formatCurrency(g.keep.amount)}</span>
+                <span class="num shrink-0 font-semibold text-ink-primary">{formatCurrency(g.keep.amount)}</span>
               </li>
               {#each g.extras as e (e.id)}
-                <li class="flex items-center gap-3 px-4 py-2.5 {selected.has(e.id) ? 'bg-crimson/5' : ''}">
+                <li class="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 {selected.has(e.id) ? 'bg-crimson/5' : ''}">
                   {#if g.kind === 'suspected'}
                     <input type="checkbox" class="h-4 w-4 shrink-0" checked={selected.has(e.id)} on:change={() => toggle(e.id)} aria-label="Select duplicate" />
                   {:else}
-                    <span class="w-4"></span>
+                    <span class="w-4 shrink-0"></span>
                   {/if}
                   <span class="{g.kind === 'exact' ? 'chip-crimson' : 'chip-amber'} shrink-0">Duplicate</span>
                   <span class="min-w-0 flex-1 truncate text-ink-secondary">
                     {formatDateTime(e.createdAtMillis)} <span class="text-ink-muted">· {gap(g.keep.createdAtMillis, e.createdAtMillis)}</span>
                   </span>
-                  <span class="shrink-0 font-semibold tabular-nums text-crimson">{formatCurrency(e.amount)}</span>
+                  <span class="num shrink-0 font-semibold text-crimson">{formatCurrency(e.amount)}</span>
                 </li>
               {/each}
             </ul>

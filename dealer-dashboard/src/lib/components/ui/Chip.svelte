@@ -3,12 +3,13 @@
   export let size: 'sm' | 'md' | 'lg' = 'md';
 
   const variantStyles: Record<string, string> = {
-    default: 'border-edge bg-surface-100/60 text-ink-secondary',
+    default: 'border-edge bg-surface-100 text-ink-secondary',
     emerald: 'border-emerald-300/30 bg-emerald-300/10 text-emerald',
     crimson: 'border-crimson-200/30 bg-crimson-200/10 text-crimson',
     amber: 'border-amber-200/30 bg-amber-200/10 text-amber',
     sky: 'border-sky/30 bg-sky/10 text-sky',
-    violet: 'border-violet/30 bg-violet/10 text-violet',
+    // "violet" historically maps to the brand accent (gold) — see .chip-violet in app.css.
+    violet: 'border-brand-soft bg-brand-soft text-brand',
   };
 
   const sizeStyles: Record<string, string> = {
@@ -19,7 +20,7 @@
 </script>
 
 <span
-  class="inline-flex items-center gap-1.5 rounded-full border
+  class="inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border
          {variantStyles[variant]} {sizeStyles[size]}"
 >
   <slot />

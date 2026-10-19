@@ -75,25 +75,41 @@
 </script>
 
 {#if open}
-  <div class="fixed inset-0 z-[70] flex flex-col bg-surface-200/98 backdrop-blur-sm">
-    <div class="flex flex-wrap items-center gap-3 border-b border-edge px-4 py-3">
-      <button type="button" class="btn-ghost !px-2 !py-1 text-sm" on:click={onClose}>← Close</button>
-      <div>
-        <p class="text-sm font-bold text-ink-primary">Device Financing Agreement — {customer?.customerName ?? ''}</p>
-        <p class="text-2xs text-ink-muted">
+  <div
+    class="fixed inset-0 z-[70] flex flex-col bg-surface-200"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="agreement-title"
+  >
+    <div class="flex shrink-0 items-center gap-2 border-b border-edge px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+      <button type="button" class="btn-ghost btn-sm shrink-0" on:click={onClose}>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Close
+      </button>
+      <div class="min-w-0 flex-1">
+        <p id="agreement-title" class="truncate text-sm font-bold text-ink-primary" title="Device Financing Agreement — {customer?.customerName ?? ''}">
+          <span class="hidden sm:inline">Device Financing Agreement — </span>{customer?.customerName ?? ''}
+        </p>
+        <p class="truncate text-2xs text-ink-muted">
           Signed {date}{#if regenerated} · regenerated from account data{/if}
         </p>
       </div>
-      <div class="ml-auto">
-        <button type="button" class="btn-outline !py-1 !px-3 text-xs" on:click={printAgreement}>Print / save PDF</button>
-      </div>
+      <button type="button" class="btn-outline btn-sm shrink-0" on:click={printAgreement}>
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2M6 14h12v7H6z" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="hidden min-[400px]:inline">Print / save PDF</span>
+        <span class="min-[400px]:hidden">Print</span>
+      </button>
     </div>
-    <div class="flex-1 overflow-y-auto">
-      <pre class="mx-auto max-w-3xl whitespace-pre-wrap px-6 py-5 font-sans text-sm leading-relaxed text-ink-primary">{agreementText}</pre>
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <pre class="mx-auto max-w-3xl whitespace-pre-wrap break-words px-4 py-5 font-sans text-sm leading-relaxed text-ink-primary sm:px-6">{agreementText}</pre>
       {#if signatureSrc}
-        <div class="mx-auto max-w-3xl px-6 pb-8">
+        <div class="mx-auto max-w-3xl px-4 pb-8 pb-safe sm:px-6">
           <p class="text-2xs font-bold uppercase tracking-wide text-ink-muted">Customer signature — {date}</p>
-          <img src={signatureSrc} alt="Customer signature" class="mt-2 max-h-40 rounded border border-edge bg-white p-2" />
+          <img src={signatureSrc} alt="Customer signature" class="mt-2 max-h-40 max-w-full rounded border border-edge bg-white p-2" />
         </div>
       {/if}
     </div>

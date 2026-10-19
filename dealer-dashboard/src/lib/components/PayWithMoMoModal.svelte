@@ -155,28 +155,28 @@
 <Modal open={open} title="Pay with Mobile Money" on:close={close} size="md">
   {#if step === 'form'}
     <div class="space-y-4">
-      <div class="rounded-lg border border-edge bg-surface-100 px-3 py-2 text-sm">
-        <p class="text-ink-muted text-xs">Customer</p>
-        <p class="text-ink-primary font-medium">{customerName}</p>
-        <p class="text-ink-muted text-xs mt-0.5">Remaining: <span class="text-ink-primary font-medium">{formatCurrency(remainingBalance)}</span></p>
+      <div class="min-w-0 rounded-lg border border-edge bg-surface-100 px-3 py-2.5 text-sm">
+        <p class="text-xs text-ink-muted">Customer</p>
+        <p class="truncate font-medium text-ink-primary" title={customerName}>{customerName}</p>
+        <p class="mt-0.5 text-xs text-ink-muted">Remaining: <span class="num font-medium text-ink-primary">{formatCurrency(remainingBalance)}</span></p>
       </div>
       {#if error}
-        <div class="rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">{error}</div>
+        <div class="alert-error !px-3 !py-2" role="alert">{error}</div>
       {/if}
       <div>
-        <label class="label" for="pm-amount">Amount (GH₵)</label>
-        <input id="pm-amount" type="number" step="0.01" min="0.01" class="input" bind:value={amountGhs} placeholder="e.g. 5.00" />
-        <div class="mt-1 flex gap-2">
-          <button type="button" class="chip hover:bg-hover" on:click={() => amountGhs = (remainingBalance / 100).toFixed(2)}>Pay full balance</button>
+        <label class="label mb-1 block" for="pm-amount">Amount (GH₵)</label>
+        <input id="pm-amount" type="number" inputmode="decimal" step="0.01" min="0.01" class="input" bind:value={amountGhs} placeholder="e.g. 5.00" />
+        <div class="mt-1.5 flex flex-wrap gap-2">
+          <button type="button" class="chip transition-colors hover:bg-hover" on:click={() => amountGhs = (remainingBalance / 100).toFixed(2)}>Pay full balance</button>
         </div>
       </div>
       <div>
-        <label class="label" for="pm-phone">Mobile money number</label>
+        <label class="label mb-1 block" for="pm-phone">Mobile money number</label>
         <input id="pm-phone" type="tel" class="input" bind:value={phone} placeholder="055xxxxxxx" />
       </div>
       <div>
-        <span class="label block">Network</span>
-        <div class="grid grid-cols-3 gap-2">
+        <span class="label mb-1 block" id="pm-network-label">Network</span>
+        <div class="grid grid-cols-3 gap-2" role="group" aria-labelledby="pm-network-label">
           {#each [
             { id: 'mtn', label: 'MTN MoMo' },
             { id: 'vod', label: 'Telecel' },
@@ -185,7 +185,8 @@
             <button
               type="button"
               on:click={() => provider = item.id}
-              class="rounded-lg border px-3 py-2 text-xs font-medium transition
+              aria-pressed={provider === item.id}
+              class="min-w-0 truncate rounded-lg border px-2 py-2 text-xs font-medium transition sm:px-3
                      {provider === item.id ? 'border-emerald bg-emerald/10 text-emerald' : 'border-edge bg-surface-100 text-ink-secondary hover:bg-hover'}"
             >{item.label}</button>
           {/each}
@@ -196,20 +197,20 @@
     <div class="flex flex-col items-center justify-center py-8 text-center">
       <div class="mb-3 h-10 w-10 animate-spin rounded-full border-2 border-emerald border-t-transparent"></div>
       <p class="text-sm font-medium text-ink-primary">Waiting for confirmation…</p>
-      <p class="mt-1 max-w-xs text-xs text-ink-muted">{statusMessage || 'Check the phone to approve the payment.'}</p>
-      <p class="mt-3 text-[11px] text-ink-muted font-mono">Ref: {reference}</p>
+      <p class="mt-1 max-w-xs break-words text-xs text-ink-muted">{statusMessage || 'Check the phone to approve the payment.'}</p>
+      <p class="mt-3 max-w-full break-all font-mono text-[11px] text-ink-muted">Ref: {reference}</p>
     </div>
   {:else if step === 'otp'}
     <div class="space-y-4">
-      {#if error}<div class="rounded-lg border border-crimson/20 bg-crimson/10 px-3 py-2 text-sm text-crimson">{error}</div>{/if}
-      <div class="rounded-lg border border-amber/20 bg-amber/10 px-3 py-2 text-sm text-amber">
+      {#if error}<div class="alert-error !px-3 !py-2" role="alert">{error}</div>{/if}
+      <div class="alert-warning !px-3 !py-2">
         {statusMessage || 'Enter the OTP sent to the customer phone.'}
       </div>
       <div>
         <label class="label" for="pm-otp">OTP</label>
         <input id="pm-otp" type="text" inputmode="numeric" maxlength="8" class="input text-center text-lg tracking-[0.5em] font-mono" bind:value={otp} placeholder="••••" />
       </div>
-      <p class="text-[11px] text-ink-muted font-mono">Ref: {reference}</p>
+      <p class="break-all font-mono text-[11px] text-ink-muted">Ref: {reference}</p>
     </div>
   {:else if step === 'success'}
     <div class="flex flex-col items-center justify-center py-6 text-center">
@@ -217,7 +218,7 @@
         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
       <p class="text-base font-semibold text-ink-primary">Payment confirmed</p>
-      <p class="mt-1 max-w-xs text-sm text-ink-muted">{statusMessage}</p>
+      <p class="mt-1 max-w-xs break-words text-sm text-ink-muted">{statusMessage}</p>
     </div>
   {:else if step === 'failed'}
     <div class="flex flex-col items-center justify-center py-6 text-center">
@@ -225,25 +226,25 @@
         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M6 18L18 6" stroke-linecap="round"/></svg>
       </div>
       <p class="text-base font-semibold text-ink-primary">Payment not completed</p>
-      <p class="mt-1 max-w-xs text-sm text-ink-muted">{statusMessage}</p>
+      <p class="mt-1 max-w-xs break-words text-sm text-ink-muted">{statusMessage}</p>
     </div>
   {/if}
 
   <svelte:fragment slot="footer">
     {#if step === 'form'}
-      <button class="btn-outline" on:click={close} disabled={loading}>Cancel</button>
-      <button class="btn-primary" on:click={initialize} disabled={loading || !amountValid}>
-        {#if loading}<span class="h-4 w-4 animate-spin rounded-full border-2 border-[color:var(--avatar-text)] border-t-transparent"></span>{/if}
+      <button type="button" class="btn-outline" on:click={close} disabled={loading}>Cancel</button>
+      <button type="button" class="btn-primary" on:click={initialize} disabled={loading || !amountValid}>
+        {#if loading}<span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true"></span>{/if}
         Request payment
       </button>
     {:else if step === 'otp'}
-      <button class="btn-outline" on:click={() => { step = 'form'; error = ''; }}>Change</button>
-      <button class="btn-primary" on:click={submitOtp} disabled={loading || !otp}>Submit OTP</button>
+      <button type="button" class="btn-outline" on:click={() => { step = 'form'; error = ''; }}>Change</button>
+      <button type="button" class="btn-primary" on:click={submitOtp} disabled={loading || !otp}>Submit OTP</button>
     {:else if step === 'processing'}
-      <button class="btn-outline" on:click={() => { stopPolling(); step = 'form'; }}>Cancel</button>
-      <button class="btn-primary" on:click={pollForSuccess}>Refresh status</button>
+      <button type="button" class="btn-outline" on:click={() => { stopPolling(); step = 'form'; }}>Cancel</button>
+      <button type="button" class="btn-primary" on:click={pollForSuccess}>Refresh status</button>
     {:else}
-      <button class="btn-primary" on:click={done}>Done</button>
+      <button type="button" class="btn-primary" on:click={done}>Done</button>
     {/if}
   </svelte:fragment>
 </Modal>

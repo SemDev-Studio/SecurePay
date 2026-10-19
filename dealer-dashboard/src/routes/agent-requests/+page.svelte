@@ -156,8 +156,8 @@
 
   <PageHeader title="Agent Requests" subtitle="Review and manage agent sign-ups">
     <svelte:fragment slot="actions">
-      <button class="btn-outline" on:click={fetchRequests} disabled={loading}>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button type="button" class="btn-outline" on:click={fetchRequests} disabled={loading}>
+        <svg class="h-4 w-4 {loading ? 'animate-spin' : ''}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0114-3m2 7a8 8 0 01-14 3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         Refresh
@@ -167,10 +167,13 @@
 
   <!-- Tabs -->
   <div class="card mb-4 overflow-hidden">
-    <div class="flex border-b border-edge overflow-x-auto">
+    <div class="flex overflow-x-auto border-b border-edge scrollbar-none" role="tablist" aria-label="Request status">
       {#each tabs as tab (tab.id)}
         <button
-          class="relative px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          class="relative shrink-0 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap
                  {activeTab === tab.id ? 'text-emerald' : 'text-ink-secondary hover:text-ink-primary'}"
           on:click={() => { activeTab = tab.id; fetchRequests(); }}
         >
@@ -186,14 +189,19 @@
     </div>
 
     {#if loading}
-      <div class="flex items-center justify-center py-12">
-        <div class="h-6 w-6 animate-spin rounded-full border-2 border-emerald border-t-transparent"></div>
+      <div class="divide-y divide-edge" aria-busy="true" aria-label="Loading requests">
+        {#each [0, 1, 2] as i (i)}
+          <div class="flex items-center gap-3 px-4 py-4">
+            <div class="skeleton h-9 w-9 rounded-lg"></div>
+            <div class="flex-1 space-y-2"><div class="skeleton h-3.5 w-1/3"></div><div class="skeleton h-3 w-1/4"></div></div>
+          </div>
+        {/each}
       </div>
     {:else if error}
-      <div class="m-4 rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson">{error}</div>
+      <div class="m-4 alert-error" role="alert">{error}</div>
     {:else if requests.length === 0}
-      <div class="flex flex-col items-center justify-center py-16 text-center">
-        <svg class="mb-3 h-12 w-12 text-ink-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+      <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
+        <svg aria-hidden="true" class="mb-3 h-12 w-12 text-ink-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
         <p class="text-sm font-medium text-ink-primary">No {activeTab === 'ALL' ? '' : activeTab.toLowerCase()} requests</p>
@@ -202,8 +210,8 @@
         </p>
       </div>
     {:else}
-      <div class="overflow-x-auto">
-        <table class="data-table min-w-[720px]">
+      <div class="table-wrap">
+        <table class="data-table min-w-[860px]">
           <thead>
             <tr>
               <th>Agent</th>
@@ -218,34 +226,37 @@
             {#each requests as req (req.id)}
               <tr class="transition-colors hover:bg-hover">
                 <td>
-                  <div class="flex items-center gap-3">
+                  <div class="flex max-w-[15rem] items-center gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-white" style="background-color: var(--brand);">
                       {initials(req.fullName || 'A')}
                     </span>
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-medium text-ink-primary">{req.fullName}</p>
+                      <p class="truncate text-sm font-medium text-ink-primary" title={req.fullName}>{req.fullName}</p>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <p class="text-sm text-ink-primary truncate">{req.email}</p>
-                  <p class="text-xs text-ink-muted">{req.phone}</p>
+                  <div class="max-w-[15rem]">
+                    <p class="truncate text-sm text-ink-primary" title={req.email}>{req.email}</p>
+                    <p class="num text-xs text-ink-muted">{req.phone}</p>
+                  </div>
                 </td>
-                <td class="text-sm text-ink-secondary">{req.branchName || '—'}</td>
+                <td class="text-sm text-ink-secondary"><span class="block max-w-[12rem] truncate" title={req.branchName || ''}>{req.branchName || '—'}</span></td>
                 <td class="text-xs text-ink-muted whitespace-nowrap">{formatDate(req.createdAt)}</td>
                 <td>
-                  <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium {statusBadgeClass(req.status)}">
+                  <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium {statusBadgeClass(req.status)}">
                     {req.status.charAt(0) + req.status.slice(1).toLowerCase()}
                   </span>
                 </td>
                 <td class="text-right">
                   {#if req.status === 'PENDING'}
-                    <div class="flex items-center justify-end gap-2">
+                    <div class="flex flex-nowrap items-center justify-end gap-2">
                       {#if branches.length === 0}
-                        <span class="text-xs text-amber">Create a branch first</span>
+                        <span class="whitespace-nowrap text-xs text-amber">Create a branch first</span>
                       {:else}
                         <select
-                          class="input !w-auto !py-1.5 !px-2 text-xs"
+                          class="input !w-auto max-w-[12rem] !py-1.5 !px-2 text-xs"
+                          aria-label="Branch to assign"
                           bind:value={assignBranch[req.id]}
                           title="Branch to assign this agent to"
                         >
@@ -256,17 +267,17 @@
                       {/if}
                       <button
                         type="button"
-                        class="btn-primary !py-1.5 !px-3 text-xs"
+                        class="btn-primary btn-sm"
                         disabled={processing === req.id || branches.length === 0 || !assignBranch[req.id]}
                         on:click={() => approveRequest(req.id)}
                       >
                         {#if processing === req.id}
-                          <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                          <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-label="Processing"></span>
                         {:else}Approve{/if}
                       </button>
                       <button
                         type="button"
-                        class="btn-outline !py-1.5 !px-3 text-xs text-crimson hover:bg-crimson/10 hover:border-crimson/30"
+                        class="btn-outline btn-sm text-crimson hover:border-crimson/30 hover:bg-crimson/10"
                         disabled={processing === req.id}
                         on:click={() => rejectRequest(req.id)}
                       >Reject</button>

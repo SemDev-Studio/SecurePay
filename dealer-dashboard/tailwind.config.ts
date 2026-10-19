@@ -13,7 +13,10 @@ const config: Config = {
           200: 'var(--bg-surface-200)',
           300: 'var(--bg-surface-300)',
           elevated: 'var(--bg-elevated)',
+          base: 'var(--bg-base)',
         },
+        // Hover wash used by `hover:bg-hover` across the console.
+        hover: 'var(--bg-hover)',
         'bg-sidebar': 'var(--bg-sidebar)',
         edge: {
           DEFAULT: 'var(--border-default)',

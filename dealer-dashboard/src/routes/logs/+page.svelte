@@ -122,7 +122,7 @@
     title="Device Logs"
     subtitle="Real-time log stream received from financing devices during setup and runtime."
   >
-    <div slot="actions" class="flex items-center gap-2">
+    <div slot="actions" class="flex flex-wrap items-center gap-2">
       <button 
         type="button" 
         class="btn-outline" 
@@ -133,7 +133,7 @@
       </button>
       <button 
         type="button" 
-        class="btn-outline text-crimson hover:bg-crimson/10 border-crimson/20" 
+        class="btn-outline border-crimson/20 text-crimson hover:bg-crimson/10" 
         on:click={handleClearLogs}
         disabled={loading}
       >
@@ -142,45 +142,49 @@
     </div>
   </PageHeader>
 
-  <div class="card p-4 mb-6">
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+  <div class="card mb-5 p-3 sm:mb-6 sm:p-4">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Filter by level">
         <button
           type="button"
-          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors
-                 {levelFilter === 'ALL' ? 'bg-emerald/15 text-emerald' : 'bg-surface-100 text-ink-secondary hover:text-ink-primary'}"
+          class="filter-pill
+                 {levelFilter === 'ALL' ? 'border-emerald-300/30 bg-emerald/15 text-emerald' : 'filter-pill-idle'}"
+          aria-pressed={levelFilter === 'ALL'}
           on:click={() => levelFilter = 'ALL'}
         >
           All Logs
         </button>
         <button
           type="button"
-          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors
-                 {levelFilter === 'ERROR' ? 'bg-crimson/15 text-crimson' : 'bg-surface-100 text-ink-secondary hover:text-ink-primary'}"
+          class="filter-pill
+                 {levelFilter === 'ERROR' ? 'border-crimson/30 bg-crimson/15 text-crimson' : 'filter-pill-idle'}"
+          aria-pressed={levelFilter === 'ERROR'}
           on:click={() => levelFilter = 'ERROR'}
         >
           Errors
         </button>
         <button
           type="button"
-          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors
-                 {levelFilter === 'WARN' ? 'bg-amber/15 text-amber' : 'bg-surface-100 text-ink-secondary hover:text-ink-primary'}"
+          class="filter-pill
+                 {levelFilter === 'WARN' ? 'border-amber/30 bg-amber/15 text-amber' : 'filter-pill-idle'}"
+          aria-pressed={levelFilter === 'WARN'}
           on:click={() => levelFilter = 'WARN'}
         >
           Warnings
         </button>
         <button
           type="button"
-          class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors
-                 {levelFilter === 'INFO' ? 'bg-sky/15 text-sky' : 'bg-surface-100 text-ink-secondary hover:text-ink-primary'}"
+          class="filter-pill
+                 {levelFilter === 'INFO' ? 'border-sky/30 bg-sky/15 text-sky' : 'filter-pill-idle'}"
+          aria-pressed={levelFilter === 'INFO'}
           on:click={() => levelFilter = 'INFO'}
         >
           Info
         </button>
       </div>
 
-      <div class="flex items-center gap-4">
-        <label class="flex items-center gap-2 text-xs font-medium text-ink-secondary cursor-pointer select-none">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <label class="flex shrink-0 cursor-pointer select-none items-center gap-2 whitespace-nowrap text-xs font-medium text-ink-secondary">
           <input 
             type="checkbox" 
             bind:checked={autoRefresh} 
@@ -189,39 +193,46 @@
           Auto-refresh (3s)
         </label>
 
-        <input
-          type="text"
-          placeholder="Filter logs (tag, message)..."
-          bind:value={searchQuery}
-          class="input max-w-xs py-1 px-3 text-xs"
-        />
+        <label class="relative flex w-full min-w-0 items-center sm:w-64">
+          <span class="sr-only">Filter logs</span>
+          <svg class="pointer-events-none absolute left-3 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Filter logs (tag, message)…"
+            bind:value={searchQuery}
+            class="input pl-8"
+          />
+        </label>
       </div>
     </div>
   </div>
 
   {#if error}
-    <div class="mb-6 rounded-lg border border-crimson-200/30 bg-crimson-200/10 px-4 py-3 text-sm text-crimson">
+    <div class="alert-error mb-6" role="alert">
       {error}
     </div>
   {/if}
 
   <div class="card overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="data-table min-w-full">
+    <div class="table-wrap">
+      <table class="data-table min-w-[900px] table-fixed">
         <thead>
           <tr>
             <th class="w-44">Time (local)</th>
-            <th class="w-20">Level</th>
-            <th class="w-14">Dev</th>
-            <th class="w-32">Customer</th>
-            <th class="w-52">Tag</th>
+            <th class="w-24">Level</th>
+            <th class="w-16">Dev</th>
+            <th class="w-40">Customer</th>
+            <th class="w-48">Tag</th>
             <th>Message</th>
           </tr>
         </thead>
         <tbody>
           {#if filteredLogs.length === 0}
             <tr>
-              <td colspan="6" class="py-16 text-center text-ink-muted">
+              <td colspan="6" class="px-6 py-16 text-center text-ink-muted">
                 {#if loading}
                   Streaming device logs...
                 {:else if searchQuery || levelFilter !== 'ALL'}
@@ -233,7 +244,7 @@
             </tr>
           {:else}
             {#each filteredLogs as log (log.id)}
-              <tr class="transition-colors hover:bg-hover align-top border-b border-edge/60 last:border-b-0">
+              <tr class="transition-colors hover:bg-hover align-top border-b border-edge-subtle last:border-b-0">
                 <td class="font-mono text-2xs text-ink-secondary whitespace-nowrap pt-3" title={log.time.toString()}>
                   {localTime(log.time)}
                 </td>
@@ -243,11 +254,11 @@
                 <td class="font-mono text-2xs text-ink-muted pt-3" title={log.imei ?? ''}>
                   {shortImei(log.imei)}
                 </td>
-                <td class="text-xs text-ink-primary pt-3 truncate max-w-[180px]" title={log.customer_name ?? ''}>
+                <td class="pt-3 text-xs text-ink-primary" title={log.customer_name ?? ''}>
                   {#if log.customer_name}
-                    <span class="font-medium">{log.customer_name}</span>
+                    <span class="block truncate font-medium">{log.customer_name}</span>
                     {#if log.device_model}
-                      <span class="text-2xs text-ink-muted block">{log.device_model}</span>
+                      <span class="block truncate text-2xs text-ink-muted" title={log.device_model}>{log.device_model}</span>
                     {/if}
                   {:else}
                     <span class="text-ink-muted">—</span>
