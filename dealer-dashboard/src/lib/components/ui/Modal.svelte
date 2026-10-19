@@ -37,15 +37,15 @@
     ></button>
 
     <div
-      class="relative w-full {sizeClass} max-h-[90vh] overflow-hidden rounded-t-2xl sm:rounded-xl border border-edge bg-surface-200 shadow-card-hover animate-fade-in flex flex-col"
+      class="relative w-full {sizeClass} max-h-[90dvh] overflow-hidden rounded-t-2xl sm:rounded-xl border border-edge bg-surface-200 shadow-card-hover animate-fade-in flex flex-col"
     >
       {#if title}
-        <div class="flex items-center justify-between border-b border-edge px-5 py-4">
-          <h3 class="text-base font-semibold text-ink-primary">{title}</h3>
+        <div class="flex items-center justify-between gap-3 shrink-0 border-b border-edge px-5 py-4">
+          <h3 class="min-w-0 break-words text-base font-semibold text-ink-primary">{title}</h3>
           {#if dismissible}
             <button
               type="button"
-              class="btn-ghost h-8 w-8 !p-0"
+              class="btn-ghost shrink-0 h-8 w-8 !p-0"
               aria-label="Close"
               on:click={close}
             >
@@ -56,11 +56,11 @@
           {/if}
         </div>
       {/if}
-      <div class="flex-1 overflow-y-auto p-5">
+      <div class="min-h-0 flex-1 overflow-y-auto p-5">
         <slot />
       </div>
       {#if $$slots.footer}
-        <div class="border-t border-edge px-5 py-3 flex flex-wrap justify-end gap-2">
+        <div class="shrink-0 border-t border-edge px-5 py-3 flex flex-wrap justify-end gap-2">
           <slot name="footer" />
         </div>
       {/if}

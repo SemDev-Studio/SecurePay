@@ -259,7 +259,7 @@ fun LedgerScreen(
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surface
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val customerWord = if (groups.size == 1) "customer" else "customers"
                         val paymentWord = if (filteredEntries.size == 1) "payment" else "payments"
                         Text("${groups.size} $customerWord · ${filteredEntries.size} $paymentWord", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -388,7 +388,7 @@ private fun CustomerLedgerRow(group: CustomerLedgerGroup, onClick: () -> Unit) {
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column(horizontalAlignment = Alignment.End) {
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                         Text(
                             text = formatAmount(group.totalCollected),
                             style = MaterialTheme.typography.titleSmall,
@@ -410,7 +410,7 @@ private fun CustomerLedgerRow(group: CustomerLedgerGroup, onClick: () -> Unit) {
                         color = if (group.remainingBalance <= 0) SuccessGreen else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surface
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "${formatAmount(group.amountPaid)} of ${formatAmount(group.totalLoan)} paid",
                             style = MaterialTheme.typography.labelSmall,

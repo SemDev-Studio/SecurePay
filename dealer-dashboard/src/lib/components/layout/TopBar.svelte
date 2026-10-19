@@ -58,7 +58,7 @@
       </svg>
     </button>
 
-    <nav class="hidden min-w-0 items-center gap-1.5 text-sm md:flex" aria-label="Breadcrumb">
+    <nav class="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm md:flex" aria-label="Breadcrumb">
       <span class="text-ink-muted">Touch Base</span>
       <svg class="h-3.5 w-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
@@ -81,7 +81,7 @@
 
     <div class="ml-auto flex items-center gap-2">
       {#if showSearch}
-        <label class="relative hidden md:flex items-center">
+        <label class="relative hidden xl:flex items-center">
           <svg class="absolute left-3 h-4 w-4 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
@@ -110,7 +110,7 @@
         </button>
         {#if notificationsOpen}
           <div
-            class="absolute right-0 mt-2 w-80 rounded-xl border border-edge bg-surface-200 shadow-card-hover animate-fade-in"
+            class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-3rem)] rounded-xl border border-edge bg-surface-200 shadow-card-hover animate-fade-in"
             role="menu"
           >
             <div class="flex items-center justify-between border-b border-edge px-4 py-3">

@@ -5,7 +5,7 @@
 </script>
 
 <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-  <div>
+  <div class="min-w-0 flex-1 basis-64">
     {#if eyebrow}
       <p class="section-title mb-1.5">{eyebrow}</p>
     {/if}
@@ -14,7 +14,7 @@
       <p class="mt-1.5 max-w-2xl text-sm text-ink-secondary text-balance">{subtitle}</p>
     {/if}
   </div>
-  <div class="flex items-center gap-2">
+  <div class="flex max-w-full flex-wrap items-center gap-2">
     <slot name="actions" />
   </div>
 </header>
