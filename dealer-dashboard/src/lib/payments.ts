@@ -39,7 +39,7 @@ export interface ApplyPaymentResult {
  * Does NOT check account scoping — caller must authorize before calling.
  */
 export async function applyPayment(input: ApplyPaymentInput): Promise<ApplyPaymentResult> {
-  const { db, accountId, amount, method, recordedBy } = input;
+  const { amount } = input;
   const reference = input.reference?.trim() || null;
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Amount must be positive integer pesewas');
   return applyPaymentAttempt({ ...input, reference: reference || undefined }, 0);
@@ -78,7 +78,7 @@ async function applyPaymentAttempt(input: ApplyPaymentInput, attempt: number): P
   const currentPaid = Number(account.amount_paid) || 0;
   const totalLoan = Number(account.total_loan_amount) || 0;
   const remaining = Math.max(0, totalLoan - currentPaid);
-  if (amount > remaining + 1) throw new Error('Payment exceeds remaining loan balance');
+  if (amount > remaining) throw new Error('Payment exceeds remaining loan balance');
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Amount must be positive');
 
   const dailyRate = Number(account.daily_rate);
