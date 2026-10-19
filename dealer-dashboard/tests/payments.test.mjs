@@ -27,11 +27,16 @@ function fixture({ legacy = false, total = 250000 } = {}) {
     CREATE TABLE dealers (id TEXT PRIMARY KEY, role TEXT);
     CREATE TABLE down_payment_submissions (id TEXT PRIMARY KEY, account_id TEXT, device_id TEXT, agent_id TEXT,
       amount INTEGER, status TEXT, method TEXT, reference TEXT, submitted_at INTEGER, created_at INTEGER,
-      updated_at INTEGER, confirmed_by TEXT, confirmed_at INTEGER);
+      updated_at INTEGER, confirmed_by TEXT, confirmed_at INTEGER, note TEXT);
     CREATE TABLE notifications (id TEXT, recipient_id TEXT, type TEXT, title TEXT, message TEXT,
       related_entity_type TEXT, related_entity_id TEXT, created_at INTEGER);
     INSERT INTO accounts VALUES ('a', 0, ${total}, 1500, 2000000000000, 0, 'confirmed', 'd', 1, 0, NULL, 0, NULL, NULL);
-    INSERT INTO dealers VALUES ('agent', 'AGENT');`);
+    INSERT INTO dealers VALUES ('agent', 'AGENT');
+    ALTER TABLE accounts ADD COLUMN enrolled_by TEXT;
+    ALTER TABLE accounts ADD COLUMN agency_id TEXT;
+    ALTER TABLE accounts ADD COLUMN branch_id TEXT;
+    CREATE TABLE devices (id TEXT PRIMARY KEY, imei TEXT, model TEXT);
+    INSERT INTO devices VALUES ('d', '123456789012345', 'Test device');`);
   if (legacy) sql.exec(`INSERT INTO payments VALUES ('old1','a',1500,'MOBILE_MONEY','paystack:old','paystack',1);
     INSERT INTO payments VALUES ('old2','a',1500,'MOBILE_MONEY','paystack:old','paystack',2);
     UPDATE accounts SET amount_paid=3000;`);
@@ -44,6 +49,7 @@ function fixture({ legacy = false, total = 250000 } = {}) {
         bind(...args) { params = args; return this; },
         async first() { return sql.prepare(query).get(...params) || null; },
         async all() { return { results: sql.prepare(query).all(...params) }; },
+        async run() { return this.execute(); },
         execute() {
           const result = sql.prepare(query).run(...params);
           if (failAfterInsert && query.includes('INSERT INTO payments')) {
@@ -123,5 +129,32 @@ test('agent down-payment submission is created once and trusted settlement confi
   assert.equal(scalar(f, 'SELECT count(*) FROM down_payment_submissions'), 1);
   await payment(f, 'paystack:2');
   assert.equal(scalar(f, 'SELECT down_payment_status FROM accounts'), 'confirmed');
+  assert.equal(scalar(f, 'SELECT status FROM down_payment_submissions'), 'confirmed');
+});
+
+test('account cleanup can remove payments and their receipts without foreign-key failures', async () => {
+  const f = fixture(); await payment(f, 'cleanup');
+  f.sql.exec("DELETE FROM payments WHERE account_id='a'; DELETE FROM accounts WHERE id='a';");
+  assert.equal(scalar(f, 'SELECT count(*) FROM payment_receipts'), 0);
+});
+
+test('simultaneous admin cash confirmations credit a submission only once', async () => {
+  const f = fixture();
+  f.sql.exec("UPDATE accounts SET down_payment=1500, down_payment_status='pending'; INSERT INTO down_payment_submissions (id, account_id, device_id, agent_id, amount, status, method, reference) VALUES ('sub','a','d','agent',1500,'pending','cash','receipt');");
+  globalThis.paymentRouteDb = f.db;
+  const routeSource = readFileSync('src/routes/api/down-payments/[id]/+server.ts', 'utf8')
+    .replace("import { json } from '@sveltejs/kit';", 'const json = data => new Response(JSON.stringify(data));')
+    .replace("import { getDb, errorResponse, ensureDownPaymentSchema } from '$lib/api/server';", "const getDb = () => globalThis.paymentRouteDb; const ensureDownPaymentSchema = async () => {}; const errorResponse = (error, status) => new Response(JSON.stringify({error}), {status});")
+    .replace("import { logActivity } from '$lib/audit';", 'const logActivity = async () => {};')
+    .replace("import { v4 as uuidv4 } from 'uuid';", "import { randomUUID as uuidv4 } from 'node:crypto';");
+  const routeCompiled = ts.transpileModule(routeSource, {compilerOptions: {module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022}}).outputText;
+  const { POST } = await import(`data:text/javascript;base64,${Buffer.from(routeCompiled).toString('base64')}`);
+  const confirm = () => POST({locals: {dealer: {id: 'admin', role: 'SUPER_ADMIN'}}, params: {id: 'sub'},
+    request: new Request('https://example.test', {method: 'POST', body: JSON.stringify({action: 'confirm'})}), platform: {}});
+  const responses = await Promise.all([confirm(), confirm()]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 409]);
+  assert.equal(scalar(f, 'SELECT amount_paid FROM accounts'), 1500);
+  assert.equal(scalar(f, 'SELECT count(*) FROM payments'), 1);
+  assert.equal(scalar(f, 'SELECT count(*) FROM payment_receipts'), 1);
   assert.equal(scalar(f, 'SELECT status FROM down_payment_submissions'), 'confirmed');
 });
