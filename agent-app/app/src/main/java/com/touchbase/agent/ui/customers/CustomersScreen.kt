@@ -1,5 +1,9 @@
 package com.touchbase.agent.ui.customers
 
+import com.touchbase.agent.ui.components.EmptyState
+import com.touchbase.agent.ui.components.LoadingState
+import androidx.compose.material.icons.filled.ErrorOutline
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,6 +79,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.touchbase.agent.data.model.Account
@@ -181,11 +187,14 @@ fun CustomersScreen(
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .background(cardColor, RoundedCornerShape(360.dp)),
                 decorationBox = { innerTextField ->
                     Row(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .padding(end = 16.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -197,7 +206,13 @@ fun CustomersScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {
                             if (searchQuery.isEmpty()) {
-                                Text("Search customers...", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                                Text(
+                                    "Search by name, phone or account ID",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             innerTextField()
                         }
@@ -224,7 +239,7 @@ fun CustomersScreen(
                     FilterChip(
                         selected = isSelected,
                         onClick = { statusFilter = filterValue },
-                        label = { Text(label, color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) },
+                        label = { Text(label, color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false) },
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = cardColor,
                             selectedContainerColor = MaterialTheme.colorScheme.primary
@@ -242,7 +257,7 @@ fun CustomersScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CircularProgressIndicator()
+                    LoadingState(message = "Loading customers…")
                 }
             } else if (error != null) {
                 Column(
@@ -250,27 +265,27 @@ fun CustomersScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(error ?: "Error loading accounts", color = MaterialTheme.colorScheme.error)
+                    EmptyState(
+                        icon = Icons.Filled.ErrorOutline,
+                        title = "Couldn't load customers",
+                        message = error ?: "Error loading accounts"
+                    )
                 }
             } else if (filteredAccounts.isEmpty()) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxSize().padding(top = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        Icons.Filled.People,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    EmptyState(
+                        icon = Icons.Filled.People,
+                        title = "No customers found",
+                        message = if (searchQuery.isNotBlank() || statusFilter != null) "Try a different search or filter." else "Tap + to enroll your first customer."
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("No customers found", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filteredAccounts, key = { it.id }) { account ->
                         CustomerRow(
@@ -365,16 +380,21 @@ private fun CustomerRow(
                         text = account.customerName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Acc ID: ${account.id}",
+                        text = account.phoneNumber.takeIf { it.isNotBlank() } ?: "Acc ID: ${account.id}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
                 StatusBadge(status = account.status)
             }
 
@@ -385,10 +405,9 @@ private fun CustomerRow(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Device Model",
                         style = MaterialTheme.typography.labelSmall,
@@ -404,14 +423,17 @@ private fun CustomerRow(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = account.deviceModel,
+                            text = account.deviceModel.ifBlank { "—" },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "Balance",
@@ -423,7 +445,9 @@ private fun CustomerRow(
                         text = formatAmount(account.remainingBalance),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -459,7 +483,9 @@ private fun StatusBadge(status: AccountStatus) {
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
                 color = color,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

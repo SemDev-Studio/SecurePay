@@ -1,6 +1,7 @@
 package com.touchbase.agent.ui.provisioning
 
 
+import androidx.compose.foundation.layout.heightIn
 import com.touchbase.agent.ui.components.ButtonText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -305,7 +306,7 @@ private fun QrFormSection(
                 enabled = state.imei.length == 15 && !state.isGenerating,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -431,7 +432,7 @@ private fun QrDisplaySection(
         enabled = activated,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,

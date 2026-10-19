@@ -1,5 +1,6 @@
 package com.touchbase.agent.ui.settings
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.app.Activity
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
@@ -71,7 +72,7 @@ fun SettingsScreen(
         containerColor = backgroundColor,
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground) },
+                title = { Text("Settings", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -92,8 +93,8 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -147,7 +148,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                            Text(text = label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             RadioButton(
                                 selected = ThemeManager.themeMode == mode,
                                 onClick = { ThemeManager.updateTheme(mode) },
@@ -188,7 +189,7 @@ fun SettingsScreen(
                         contentDescription = "Logout",
                         tint = Color.Red
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Logout",
                             fontWeight = FontWeight.SemiBold,

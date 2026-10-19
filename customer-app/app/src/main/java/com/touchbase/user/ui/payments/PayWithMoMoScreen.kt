@@ -1,5 +1,11 @@
 package com.touchbase.user.ui.payments
 
+import com.touchbase.user.ui.components.middleEllipsize
+import com.touchbase.user.ui.components.formatPaymentReference
+import com.touchbase.user.ui.components.ButtonText
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,7 +109,7 @@ fun PayWithMoMoScreen(
         containerColor = Charcoal,
         topBar = {
             TopAppBar(
-                title = { Text("Pay with Mobile Money", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                title = { Text("Pay with Mobile Money", fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
@@ -118,8 +124,8 @@ fun PayWithMoMoScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (step) {
                 MomoStep.FORM -> PaymentForm(
@@ -254,30 +260,30 @@ fun PayWithMoMoScreen(
                     Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = { onPaid() },
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0C))
                     ) {
-                        Text("Done", fontWeight = FontWeight.Bold)
+                        ButtonText("Done", fontWeight = FontWeight.Bold)
                     }
                 }
 
                 MomoStep.FAILED -> {
                     FailedCard(error)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
                             onClick = { step = MomoStep.FORM; error = null; otp = ""; reference = "" },
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-                        ) { Text("Try again", fontWeight = FontWeight.SemiBold) }
+                        ) { ButtonText("Try again", fontWeight = FontWeight.SemiBold) }
                         Button(
                             onClick = onBack,
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CharcoalSurfaceVariant, contentColor = TextPrimary)
-                        ) { Text("Back") }
+                        ) { ButtonText("Back") }
                     }
                 }
             }
@@ -333,24 +339,28 @@ private fun PaymentForm(
             Text("Amount due", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             Text(
                 text = formatCentsAsCurrency(remaining, account?.currencyCode ?: "GHS"),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (dailyRate > 0) {
                     FilterChip(
                         selected = false,
                         onClick = onPayDaily,
-                        label = { Text("Pay 1 day") },
-                        colors = chipColors()
+                        label = { Text("Pay 1 day", maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                        colors = chipColors(),
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 FilterChip(
                     selected = false,
                     onClick = onPayFull,
-                    label = { Text("Pay full balance") },
-                    colors = chipColors()
+                    label = { Text("Pay full balance", maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                    colors = chipColors(),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -369,12 +379,12 @@ private fun PaymentForm(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Network", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MomoProvider.entries.forEach { p ->
                 FilterChip(
                     selected = p == provider,
                     onClick = { onProviderChange(p) },
-                    label = { Text(p.display, fontWeight = FontWeight.SemiBold) },
+                    label = { Text(p.display, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                     colors = chipColors(selected = p == provider),
                     modifier = Modifier.weight(1f)
                 )
@@ -396,18 +406,18 @@ private fun PaymentForm(
     )
 
     error?.let {
-        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Crimson.copy(alpha = 0.14f))) {
+        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Crimson.copy(alpha = 0.14f)), modifier = Modifier.fillMaxWidth()) {
             Text(it, color = Crimson, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
         }
     }
 
     Button(
         onClick = onSubmit,
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0C))
     ) {
-        Text("Pay now", fontWeight = FontWeight.Bold)
+        ButtonText("Pay now", fontWeight = FontWeight.Bold)
     }
 }
 
@@ -479,24 +489,24 @@ private fun OtpCard(
                 Text(it, color = Crimson, style = MaterialTheme.typography.bodySmall)
             }
             if (reference.isNotBlank()) {
-                Text("Ref: $reference", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("Ref ${middleEllipsize(formatPaymentReference(reference), 28)}", color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Button(
                 onClick = onSubmit,
                 enabled = !submitting,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0C))
             ) {
                 if (submitting) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF0B0B0C))
-                else Text("Submit OTP", fontWeight = FontWeight.Bold)
+                else ButtonText("Submit OTP", fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary)
-            ) { Text("Cancel") }
+            ) { ButtonText("Cancel") }
         }
     }
 }
@@ -521,10 +531,10 @@ private fun SuccessCard(result: VerifyPaystackResponse?, account: LoanAccount?) 
             ) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Color(0xFF0B0B0C), modifier = Modifier.size(36.dp))
             }
-            Text("Payment successful", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
-            Text(formatCentsAsCurrency(amount, currency), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Gold)
+            Text("Payment successful", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.Center)
+            Text(formatCentsAsCurrency(amount, currency), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (result?.paidOff == true) {
-                Text("Your loan is fully paid. Your device will unlock shortly.", color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                Text("Your loan is fully paid. Your device will unlock shortly.", color = TextPrimary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             } else {
                 Text("Your next due date has been extended. Device will sync and unlock if locked.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
@@ -550,7 +560,7 @@ private fun FailedCard(error: String?) {
             ) {
                 Icon(Icons.Filled.Error, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
             }
-            Text("Payment not completed", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text("Payment not completed", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary, textAlign = TextAlign.Center)
             Text(
                 error ?: "We couldn't confirm your payment. No charge was made.",
                 color = TextSecondary, style = MaterialTheme.typography.bodyMedium,

@@ -4,7 +4,8 @@
   import TopBar from '$lib/components/layout/TopBar.svelte';
   import Donut from '$lib/components/charts/Donut.svelte';
   import BarChart from '$lib/components/charts/BarChart.svelte';
-  import { listLedger, listCustomers, apiClient } from '$lib/api/client';
+  import { listLedger, listCustomers, apiClient, listDuplicatePayments, type DuplicateReport } from '$lib/api/client';
+  import { dealer } from '$lib/stores/auth';
   import type { LedgerEntry, PaymentMethod, Customer } from '$lib/types';
   import { formatCurrency, formatDateTime, formatRelative } from '$lib/utils/format';
 
@@ -59,6 +60,39 @@
   let expanded: string | null = null;
   let syncingPaystack = false;
   let syncMessage: string | null = null;
+  let duplicates: DuplicateReport['summary'] | null = null;
+
+  $: isAdmin = $dealer ? $dealer.role !== 'AGENT' : false;
+
+  /** "paystack:SPU_ABC" → "SPU_ABC"; the prefix is an internal routing tag. */
+  function cleanRef(ref: string | null | undefined): string {
+    return (ref ?? '').replace(/^paystack:/i, '').trim();
+  }
+
+  function exportCsv() {
+    const esc = (v: string | number) => {
+      const t = String(v ?? '');
+      return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const rows = [
+      ['Date', 'Customer', 'IMEI', 'Method', 'Reference', 'Amount (GHS)'],
+      ...filtered.map((e) => [
+        new Date(e.dateEpochMillis).toISOString(),
+        e.customerName,
+        e.imei,
+        methodStyles[e.method].label,
+        cleanRef(e.reference),
+        (e.amount / 100).toFixed(2)
+      ])
+    ];
+    const blob = new Blob([rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function syncPaystack() {
     syncingPaystack = true;
@@ -150,6 +184,9 @@
       const [ledger, accts] = await Promise.all([listLedger(), listCustomers()]);
       entries = ledger;
       customers = accts;
+      if (isAdmin) {
+        listDuplicatePayments().then((r) => (duplicates = r.summary)).catch(() => (duplicates = null));
+      }
     } catch (err) {
       loadError = err instanceof Error ? err.message : 'Failed to load ledger';
     } finally {
@@ -170,21 +207,31 @@
     title="Payment Ledger"
     subtitle="Recorded installment collections across all financed accounts."
   >
-    <div slot="actions" class="flex items-center gap-2">
+    <div slot="actions" class="flex flex-wrap items-center gap-2">
       <button type="button" class="btn-primary !py-2" on:click={syncPaystack} disabled={syncingPaystack}>
         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class:animate-spin={syncingPaystack}>
           <path d="M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0114-3m2 7a8 8 0 01-14 3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         {syncingPaystack ? 'Syncing…' : 'Sync Paystack'}
       </button>
-      <button type="button" class="btn-outline">
+      <button type="button" class="btn-outline" on:click={exportCsv} disabled={filtered.length === 0}>
         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         Export
       </button>
     </div>
   </PageHeader>
+
+  {#if duplicates && duplicates.exactGroups + duplicates.suspectedGroups > 0}
+    <a href="/duplicate-payments" class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-crimson/20 bg-crimson/10 px-4 py-3 text-sm text-crimson hover:bg-crimson/15">
+      <span>
+        <strong>{duplicates.exactGroups + duplicates.suspectedGroups} duplicate payment group(s)</strong> found —
+        up to {formatCurrency(duplicates.exactExcess + duplicates.suspectedExcess)} credited twice.
+      </span>
+      <span class="font-semibold">Review &amp; fix →</span>
+    </a>
+  {/if}
 
   {#if syncMessage}
     <div class="mb-4 rounded-lg border border-sky/20 bg-sky/10 px-4 py-3 text-sm text-sky">{syncMessage}</div>
@@ -211,7 +258,7 @@
       <p class="section-title">Last payment</p>
       {#if topEntry}
         <p class="mt-2 text-2xl font-semibold text-ink-primary tabular-nums">{formatCurrency(topEntry.amount)}</p>
-        <p class="mt-1 text-xs text-ink-secondary">
+        <p class="mt-1 truncate text-xs text-ink-secondary" title={topEntry.customerName}>
           {topEntry.customerName} · {formatRelative(topEntry.dateEpochMillis)}
         </p>
       {:else}
@@ -305,8 +352,8 @@
   </div>
 
   <div class="card mt-4 overflow-hidden">
-    <div class="flex items-center justify-between px-5 py-4">
-      <div>
+    <div class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+      <div class="min-w-0">
         <p class="section-title">Collections by customer</p>
         <p class="mt-1 text-sm text-ink-secondary">Open a customer to see their payments and repayment progress, then call or message them to pay.</p>
       </div>
@@ -333,7 +380,7 @@
               {@const account = customerById.get(group.customerId)}
               <tr class="border-b border-edge/60">
                 <td class="px-4 py-3">
-                  <div class="text-ink-primary">{group.customerName}</div>
+                  <div class="max-w-[220px] truncate text-ink-primary" title={group.customerName}>{group.customerName}</div>
                   {#if account}<div class="font-mono text-2xs text-ink-muted">{account.imei}</div>{/if}
                 </td>
                 <td class="px-4 py-3 tabular-nums text-ink-secondary">{group.count}</td>
@@ -370,12 +417,14 @@
                   <td colspan="6" class="px-4 py-3">
                     <div class="space-y-2">
                       {#each filtered.filter((e) => e.customerId === group.customerId) as entry (entry.id)}
-                        <div class="flex items-center justify-between rounded-lg border border-edge/60 bg-surface-100/60 px-3 py-2">
-                          <div>
-                            <div class="text-ink-secondary">{formatDateTime(entry.dateEpochMillis)}</div>
-                            <div class="font-mono text-2xs text-ink-muted">{entry.reference || entry.method}</div>
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-edge/60 bg-surface-100/60 px-3 py-2">
+                          <div class="min-w-0">
+                            <div class="text-ink-secondary">{formatDateTime(entry.dateEpochMillis)} · {methodStyles[entry.method].label}</div>
+                            {#if cleanRef(entry.reference)}
+                              <div class="truncate font-mono text-2xs text-ink-muted" title={cleanRef(entry.reference)}>Ref {cleanRef(entry.reference)}</div>
+                            {/if}
                           </div>
-                          <div class="font-semibold text-emerald tabular-nums">{formatCurrency(entry.amount)}</div>
+                          <div class="shrink-0 font-semibold text-emerald tabular-nums">{formatCurrency(entry.amount)}</div>
                         </div>
                       {/each}
                     </div>
@@ -405,14 +454,16 @@
           {#each filtered as entry (entry.id)}
             <tr class="border-b border-edge/60 last:border-b-0 transition-colors hover:bg-hover">
               <td class="px-4 py-3">
-                <div class="text-ink-secondary">{formatDateTime(entry.dateEpochMillis)}</div>
+                <div class="whitespace-nowrap text-ink-secondary">{formatDateTime(entry.dateEpochMillis)}</div>
                 <div class="text-2xs text-ink-muted">{formatRelative(entry.dateEpochMillis)}</div>
               </td>
               <td class="px-4 py-3">
-                <div class="text-ink-primary">{entry.customerName}</div>
+                <div class="max-w-[220px] truncate text-ink-primary" title={entry.customerName}>{entry.customerName}</div>
                 <div class="font-mono text-2xs text-ink-muted">{entry.imei}</div>
               </td>
-              <td class="px-4 py-3 font-mono text-2xs text-ink-muted">{entry.reference}</td>
+              <td class="max-w-[220px] px-4 py-3">
+                <span class="block truncate font-mono text-2xs text-ink-muted" title={cleanRef(entry.reference)}>{cleanRef(entry.reference) || '—'}</span>
+              </td>
               <td class="px-4 py-3">
                 <span class={methodStyles[entry.method].chip}>
                   <span class="h-1.5 w-1.5 rounded-full" style="background: {methodStyles[entry.method].color};"></span>

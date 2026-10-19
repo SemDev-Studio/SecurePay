@@ -53,7 +53,7 @@ export const GET: RequestHandler = async ({ locals, params, platform }) => {
                channel = ?,
                fees = ?,
                paid_at = ?,
-               payment_id = ?,
+               payment_id = COALESCE(payment_id, ?),
                updated_at = unixepoch()
          WHERE reference = ?
       `).bind(

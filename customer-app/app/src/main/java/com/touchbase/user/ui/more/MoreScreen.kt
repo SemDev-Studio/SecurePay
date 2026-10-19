@@ -1,5 +1,7 @@
 package com.touchbase.user.ui.more
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -62,7 +64,7 @@ fun MoreScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("More", fontWeight = FontWeight.Bold) },
+                title = { Text("More", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -77,11 +79,11 @@ fun MoreScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SectionTitle("Device")
-            MoreRow(Icons.Filled.PhoneAndroid, "${Build.MANUFACTURER} ${Build.MODEL}", account?.imei.orEmpty()) {}
+            MoreRow(Icons.Filled.PhoneAndroid, "${Build.MANUFACTURER} ${Build.MODEL}", account?.imei?.takeIf { it.isNotBlank() }?.let { "IMEI $it" }.orEmpty()) {}
             MoreRow(Icons.Filled.SystemUpdate, "App version ${BuildConfig.VERSION_NAME}", "Check for managed updates", onCheckUpdates)
 
             Spacer(Modifier.height(12.dp))
@@ -111,7 +113,7 @@ fun MoreScreen(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
 }
 
 @Composable
@@ -122,7 +124,7 @@ private fun MoreRow(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface
     ) {
@@ -134,8 +136,8 @@ private fun MoreRow(
                 Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.padding(11.dp))
             }
             Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                if (subtitle.isNotBlank()) Text(subtitle, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle.isNotBlank()) Text(subtitle, color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = TextSecondary)
         }

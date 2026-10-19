@@ -1,5 +1,9 @@
 package com.touchbase.agent.ui.update
 
+import com.touchbase.agent.ui.components.ButtonText
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,7 +114,7 @@ fun UpdateScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("App Updates", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground) },
+                title = { Text("App Updates", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
@@ -168,13 +172,13 @@ fun UpdateScreen(
             Button(
                 onClick = { checkUpdate(autoInstall = false) },
                 enabled = phase == UpdatePhase.IDLE,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GoldGreen, contentColor = Color(0xFF07130F))
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
-                Text("Check Again", fontWeight = FontWeight.Bold)
+                ButtonText("Check Again", fontWeight = FontWeight.Bold)
             }
 
             val available = update?.available == true && !update?.url.isNullOrBlank() && !update?.sha256Base64.isNullOrBlank()
@@ -194,13 +198,13 @@ fun UpdateScreen(
                     }
                 },
                 enabled = phase == UpdatePhase.IDLE && available,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
             ) {
                 Icon(if (available) Icons.Filled.Download else Icons.Filled.CheckCircle, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
-                Text(if (available) "Download and Install" else "No Update Available", fontWeight = FontWeight.SemiBold)
+                ButtonText(if (available) "Download and Install" else "No Update Available", fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -208,8 +212,9 @@ fun UpdateScreen(
 
 @Composable
 private fun VersionRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(12.dp))
+        Text(value, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -60,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
@@ -68,6 +72,12 @@ import com.touchbase.agent.data.model.AccountStatus
 import com.touchbase.agent.data.model.LedgerEntry
 import com.touchbase.agent.data.model.formatAmount
 import com.touchbase.agent.data.remote.SecurePayRepository
+import com.touchbase.agent.ui.components.EmptyState
+import com.touchbase.agent.ui.components.LabelValueRow
+import com.touchbase.agent.ui.components.ListCardShape
+import com.touchbase.agent.ui.components.LoadingState
+import com.touchbase.agent.ui.components.PaymentListItem
+import com.touchbase.agent.ui.components.SectionHeader
 import com.touchbase.agent.ui.theme.SecurePayAgentTheme
 import com.touchbase.agent.ui.theme.isLight
 import kotlinx.coroutines.async
@@ -180,7 +190,14 @@ fun CustomerLedgerScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(acc?.customerName ?: "Customer payments", color = MaterialTheme.colorScheme.onBackground) },
+                title = {
+                    Text(
+                        text = acc?.customerName?.takeIf { it.isNotBlank() } ?: "Customer payments",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
@@ -199,13 +216,19 @@ fun CustomerLedgerScreen(
     ) { innerPadding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                LoadingState(message = "Loading payment history…")
             }
             return@Scaffold
         }
         if (error != null && acc == null) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                Text(error ?: "Could not load customer", color = MaterialTheme.colorScheme.error)
+                Text(
+                    text = error ?: "Could not load customer",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(24.dp)
+                )
             }
             return@Scaffold
         }
@@ -219,7 +242,7 @@ fun CustomerLedgerScreen(
                 item(key = "progress") { ProgressCard(acc) }
                 item(key = "actions") {
                     Card(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = ListCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -264,41 +287,20 @@ fun CustomerLedgerScreen(
             }
 
             item(key = "history-header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Payment history",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${payments.size} ${if (payments.size == 1) "entry" else "entries"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                SectionHeader(
+                    title = "Payment history",
+                    trailing = "${payments.size} ${if (payments.size == 1) "entry" else "entries"}",
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
 
             if (payments.isEmpty()) {
                 item(key = "history-empty") {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.Receipt, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
-                            Text("No payments recorded yet", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+                    EmptyState(
+                        icon = Icons.Filled.Receipt,
+                        title = "No payments recorded yet",
+                        message = "Payments for this customer will appear here as soon as they are recorded."
+                    )
                 }
             } else {
                 items(payments, key = { it.id }) { entry -> PaymentRow(entry) }
@@ -335,8 +337,8 @@ private fun ProgressCard(acc: Account) {
     val dueLabel = when {
         paidOff -> "Loan fully settled"
         acc.nextPaymentDueEpochMillis <= 0L -> "—"
-        acc.nextPaymentDueEpochMillis < now -> "Overdue since ${formatDate(acc.nextPaymentDueEpochMillis)}"
-        else -> "Next due ${formatDate(acc.nextPaymentDueEpochMillis)}"
+        acc.nextPaymentDueEpochMillis < now -> "Overdue · ${formatDate(acc.nextPaymentDueEpochMillis)}"
+        else -> formatDate(acc.nextPaymentDueEpochMillis)
     }
 
     Card(
@@ -345,16 +347,24 @@ private fun ProgressCard(acc: Account) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text("Repaid", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(formatAmount(acc.amountPaid), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        text = formatAmount(acc.amountPaid),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+                Spacer(modifier = Modifier.width(12.dp))
                 Box(
-                    modifier = Modifier.size(48.dp).background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+                    modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = 52.dp).background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(16.dp)).padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "$percent%", color = statusTint, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(text = "$percent%", color = statusTint, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
             LinearProgressIndicator(
@@ -363,14 +373,35 @@ private fun ProgressCard(acc: Account) {
                 color = if (paidOff) SuccessGreen else MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surface
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("of ${formatAmount(acc.totalLoanAmount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(statusLabel, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = statusTint)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "of ${formatAmount(acc.totalLoanAmount)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = statusTint,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .background(statusTint.copy(alpha = 0.14f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                )
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Remaining ${formatAmount(acc.remainingBalance)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(dueLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+            LabelValueRow(label = "Remaining", value = formatAmount(acc.remainingBalance))
+            LabelValueRow(
+                label = if (paidOff) "Status" else "Next payment",
+                value = dueLabel,
+                valueColor = if (!paidOff && acc.nextPaymentDueEpochMillis in 1L until now) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
@@ -394,8 +425,8 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClic
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -403,34 +434,12 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClic
 
 @Composable
 private fun PaymentRow(entry: LedgerEntry) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formatDate(entry.dateEpochMillis),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = formatAmount(entry.amount),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                val method = entry.method.replace("_", " ").lowercase().replaceFirstChar { it.uppercaseChar() }
-                val detail = if (entry.reference.isNotBlank()) "$method · ${entry.reference}" else method
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatRelative(entry.dateEpochMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
+    PaymentListItem(
+        method = entry.method,
+        amountText = formatAmount(entry.amount),
+        epochMillis = entry.dateEpochMillis,
+        reference = entry.reference
+    )
 }
 
 /**
@@ -459,19 +468,6 @@ private fun whatsappDigits(phone: String): String {
         digits.startsWith("233") -> digits
         digits.startsWith("0") -> "233" + digits.drop(1)
         else -> digits
-    }
-}
-
-private fun formatRelative(epochMillis: Long): String {
-    if (epochMillis <= 0L) return "—"
-    val now = System.currentTimeMillis()
-    val dayMs = 86_400_000L
-    val diff = now - epochMillis
-    return when {
-        diff < 0L -> formatDate(epochMillis)
-        diff < dayMs -> "today"
-        diff < 2L * dayMs -> "yesterday"
-        else -> formatDate(epochMillis)
     }
 }
 

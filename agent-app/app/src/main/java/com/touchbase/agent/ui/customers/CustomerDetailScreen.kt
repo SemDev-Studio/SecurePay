@@ -3,6 +3,7 @@ package com.touchbase.agent.ui.customers
 
 import com.touchbase.agent.ui.components.ButtonText
 import com.touchbase.agent.ui.components.ImageViewerDialog
+import com.touchbase.agent.ui.components.ListCardShape
 import android.app.Activity
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,6 +81,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -310,7 +315,14 @@ fun CustomerDetailScreen(
         containerColor = dynamicBgColor,
         topBar = {
             TopAppBar(
-                title = { Text(account?.customerName ?: "Account", color = MaterialTheme.colorScheme.onBackground) },
+                title = {
+                    Text(
+                        text = account?.customerName?.takeIf { it.isNotBlank() } ?: "Account",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
@@ -347,7 +359,12 @@ fun CustomerDetailScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(error ?: "Account not found", color = MaterialTheme.colorScheme.error)
+                Text(
+                    text = error ?: "Account not found",
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(24.dp)
+                )
             }
             return@Scaffold
         }
@@ -366,7 +383,7 @@ fun CustomerDetailScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = ListCardShape
                 ) {
                     Text(
                         text = message,
@@ -411,16 +428,30 @@ fun CustomerDetailScreen(
                     }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    Text(acc.customerName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                    Text("ID: ${acc.id}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = acc.customerName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "ID: ${acc.id}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             if (isEditing) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ListCardShape,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Edit Customer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -455,7 +486,7 @@ fun CustomerDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text("✓ Selfie Photo is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981))
+                                Text("✓ Selfie Photo is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981), modifier = Modifier.weight(1f))
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -481,7 +512,7 @@ fun CustomerDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text("✓ National ID Front is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981))
+                                Text("✓ National ID Front is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981), modifier = Modifier.weight(1f))
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -507,7 +538,7 @@ fun CustomerDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text("✓ National ID Back is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981))
+                                Text("✓ National ID Back is already uploaded. Upload to replace.", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981), modifier = Modifier.weight(1f))
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -524,7 +555,7 @@ fun CustomerDetailScreen(
                         ) {
                             Button(
                                 onClick = { saveEditing() },
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 enabled = !isSaving && editName.isNotBlank(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
@@ -537,7 +568,7 @@ fun CustomerDetailScreen(
                             }
                             OutlinedButton(
                                 onClick = { cancelEditing() },
-                                modifier = Modifier.weight(1f).height(48.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(360.dp)
                             ) {
                                 ButtonText("Cancel")
@@ -640,7 +671,7 @@ fun CustomerDetailScreen(
                         ) {
                             Icon(Icons.Filled.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("View loan agreement")
+                            ButtonText("View loan agreement")
                         }
                     }
                     if (signatureBitmap != null) {
@@ -710,7 +741,7 @@ fun CustomerDetailScreen(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text("Customer Selfie", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     Text("Captured live during registration", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -794,7 +825,7 @@ fun CustomerDetailScreen(
                                 )
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         enabled = !verifyInProgress && !actionInProgress,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.primary
@@ -820,7 +851,7 @@ fun CustomerDetailScreen(
 
             Button(
                 onClick = { showMoMoDialog = true },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 enabled = !actionInProgress && !isEditing && acc.remainingBalance > 0,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -839,7 +870,7 @@ fun CustomerDetailScreen(
             ) {
                 OutlinedButton(
                     onClick = { showPaymentSheet = true },
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     enabled = !actionInProgress && !isEditing,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.primary
@@ -869,7 +900,7 @@ fun CustomerDetailScreen(
                                 loadAccount()
                             }
                         },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         enabled = !actionInProgress && !isEditing,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.primary
@@ -898,7 +929,7 @@ fun CustomerDetailScreen(
                                 loadAccount()
                             }
                         },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         enabled = !actionInProgress && !isEditing,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
@@ -916,7 +947,7 @@ fun CustomerDetailScreen(
 
             OutlinedButton(
                 onClick = { onProvisionDevice(acc.imei) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 enabled = !isEditing,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(360.dp)
@@ -939,7 +970,7 @@ fun CustomerDetailScreen(
                         actionInProgress = false
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 enabled = !actionInProgress && !isEditing,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(360.dp)
@@ -959,7 +990,7 @@ fun CustomerDetailScreen(
                             loadAccount()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     enabled = !actionInProgress && !acc.releaseApproved && !isEditing,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(360.dp)
@@ -1001,7 +1032,7 @@ fun CustomerDetailScreen(
                             loadAccount()
                         }
                     },
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     enabled = !actionInProgress && !isEditing,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = if (acc.isStolen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
@@ -1024,7 +1055,7 @@ fun CustomerDetailScreen(
                                 ) ?: onBack()
                             }
                         },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         enabled = !actionInProgress && !isEditing,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         shape = RoundedCornerShape(360.dp)
@@ -1046,7 +1077,7 @@ fun CustomerDetailScreen(
             if (acc.isStolen || acc.status == AccountStatus.STOLEN) {
                 Button(
                     onClick = { onViewLiveLocation(acc.id) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
                     enabled = !actionInProgress && !isEditing,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                     shape = RoundedCornerShape(360.dp)
@@ -1109,7 +1140,7 @@ private fun EditField(
             onValueChange = onValueChange,
             singleLine = true,
             keyboardOptions = if (isNumber) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onBackground,
                 unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -1137,15 +1168,22 @@ private fun StatusBanner(status: AccountStatus, releaseApproved: Boolean = false
     Card(
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.15f)),
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp)
+        shape = ListCardShape
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            modifier = Modifier.padding(16.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -1156,16 +1194,19 @@ private fun InfoCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(12.dp)
+        shape = ListCardShape,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             content()
         }
     }
@@ -1191,13 +1232,20 @@ private fun InfoRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.42f)
         )
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = value,
+            text = value.ifBlank { "—" },
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.58f)
         )
     }
 }
@@ -1215,6 +1263,12 @@ private fun PaymentBottomSheet(
     var reference by remember { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    // One key per opened sheet: a network retry or a second tap on "Record"
+    // replays the same submission, and the server credits it exactly once.
+    val idempotencyKey = remember { java.util.UUID.randomUUID().toString() }
+    // Set when the server refused an identical payment recorded moments ago;
+    // the next tap explicitly confirms it is a separate payment.
+    var duplicateSuspected by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -1236,11 +1290,13 @@ private fun PaymentBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Record Payment", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text("Record Payment", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Amount (GH₵)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1252,7 +1308,8 @@ private fun PaymentBottomSheet(
                     },
                     placeholder = { Text("Enter amount", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     colors = inputColors,
                     shape = RoundedCornerShape(360.dp)
                 )
@@ -1260,19 +1317,30 @@ private fun PaymentBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Payment Method", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     listOf("MOBILE_MONEY", "CASH", "BANK").forEach { m ->
                         val isSelected = method == m
                         Button(
                             onClick = { method = m },
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
                                 contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             shape = RoundedCornerShape(360.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                         ) {
-                            ButtonText(if (m == "MOBILE_MONEY") "MOBILE MONEY" else m, style = MaterialTheme.typography.labelMedium)
+                            ButtonText(
+                                text = when (m) {
+                                    "MOBILE_MONEY" -> "MoMo"
+                                    "CASH" -> "Cash"
+                                    else -> "Bank"
+                                },
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
@@ -1285,7 +1353,7 @@ private fun PaymentBottomSheet(
                     onValueChange = { reference = it },
                     placeholder = { Text("Enter reference", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     colors = inputColors,
                     shape = RoundedCornerShape(360.dp)
                 )
@@ -1309,18 +1377,24 @@ private fun PaymentBottomSheet(
                                 accountId = accountId,
                                 amount = amountCents,
                                 method = method,
-                                reference = reference.ifBlank { null }
+                                reference = reference.ifBlank { null },
+                                idempotencyKey = idempotencyKey,
+                                confirmDuplicate = duplicateSuspected
                             )
                         )
                         isSubmitting = false
                         result?.fold(
                             onSuccess = { onSuccess() },
-                            onFailure = { errorMessage = it.message ?: "Payment failed" }
+                            onFailure = {
+                                val message = it.message ?: "Payment failed"
+                                errorMessage = message
+                                duplicateSuspected = message.startsWith("Possible duplicate")
+                            }
                         ) ?: onSuccess()
                     }
                 },
                 enabled = !isSubmitting && amount.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1328,7 +1402,7 @@ private fun PaymentBottomSheet(
                 shape = RoundedCornerShape(360.dp)
             ) {
                 if (isSubmitting) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onPrimary)
-                else ButtonText("Record")
+                else ButtonText(if (duplicateSuspected) "Record anyway" else "Record")
             }
         }
     }
@@ -1414,13 +1488,17 @@ private fun AgreementRecordDialog(
                             "Loan Agreement",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (signedAt != null) {
                             Text(
                                 "Signed ${epochSecondsToDate(signedAt)} · countersigned digitally",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -1442,7 +1520,7 @@ private fun AgreementRecordDialog(
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text("View signature", color = MaterialTheme.colorScheme.onBackground)
+                        ButtonText("View signature", color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.touchbase.agent.ui.auth
 
+import androidx.compose.foundation.layout.heightIn
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -264,7 +265,7 @@ fun RegisterScreen(
                         disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     ),
                     shape = RoundedCornerShape(360.dp),
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(

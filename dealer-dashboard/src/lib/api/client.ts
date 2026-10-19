@@ -38,6 +38,18 @@ function headers(): Record<string, string> {
   return h;
 }
 
+/** Error thrown for non-2xx API responses; `code` carries machine-readable reasons (e.g. DUPLICATE_SUSPECTED). */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -49,7 +61,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       handleUnauthorized();
     }
     const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(body.error || `Request failed: ${res.status}`);
+    throw new ApiError(body.error || `Request failed: ${res.status}`, res.status, body.code);
   }
 
   return res.json();
@@ -251,11 +263,62 @@ export async function recordPayment(data: {
   amount: number;
   method: string;
   reference?: string;
-}): Promise<{ payment: { id: string }; account: Customer }> {
+  /** One key per payment form: retries / double clicks of the same form credit once. */
+  idempotencyKey?: string;
+  /** Set after the user confirms a near-identical payment really is a second one. */
+  confirmDuplicate?: boolean;
+}): Promise<{ payment: { id: string }; account: Customer; duplicate?: boolean }> {
   return request('/payments', {
     method: 'POST',
+    headers: data.idempotencyKey ? { 'Idempotency-Key': data.idempotencyKey } : undefined,
     body: JSON.stringify(data)
   });
+}
+
+export interface DuplicatePayment {
+  id: string;
+  amount: number;
+  method: string;
+  reference: string | null;
+  recordedBy: string;
+  recordedByName: string | null;
+  createdAtMillis: number;
+}
+
+export interface DuplicateGroup {
+  kind: 'exact' | 'suspected';
+  accountId: string;
+  customerName: string;
+  imei: string | null;
+  keep: DuplicatePayment;
+  extras: DuplicatePayment[];
+  excessAmount: number;
+}
+
+export interface DuplicateReport {
+  groups: DuplicateGroup[];
+  summary: { exactGroups: number; suspectedGroups: number; exactExcess: number; suspectedExcess: number };
+}
+
+export interface VoidReport {
+  ok: boolean;
+  voided: number;
+  balanceCorrected: number;
+  warnings: { accountId: string; warning: string }[];
+  failed: { paymentId: string; error: string }[];
+}
+
+export async function listDuplicatePayments(accountId?: string): Promise<DuplicateReport> {
+  const qs = accountId ? `?accountId=${encodeURIComponent(accountId)}` : '';
+  return request(`/payments/duplicates${qs}`);
+}
+
+export async function fixExactDuplicatePayments(): Promise<VoidReport> {
+  return request('/payments/duplicates', { method: 'POST', body: JSON.stringify({ action: 'fix-exact' }) });
+}
+
+export async function voidDuplicatePayments(paymentIds: string[], reason?: string): Promise<VoidReport> {
+  return request('/payments/duplicates', { method: 'POST', body: JSON.stringify({ action: 'void', paymentIds, reason }) });
 }
 
 export async function listLedger(method?: string, accountId?: string): Promise<LedgerEntry[]> {

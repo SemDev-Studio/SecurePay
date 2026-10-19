@@ -1,5 +1,7 @@
 package com.touchbase.agent.ui.more
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -97,7 +99,7 @@ fun MoreScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("More", fontWeight = FontWeight.Bold) },
+                title = { Text("More", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
@@ -113,8 +115,8 @@ fun MoreScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Personal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
             MoreRow(Icons.Filled.CreditCard, "Payment Details", "View customer collections and transactions", onClick = onNavigateToLedger)
@@ -142,7 +144,7 @@ fun MoreScreen(
             MoreRow(Icons.Filled.SupportAgent, "Contact us", "Chat, WhatsApp, call or email", onClick = onNavigateToContact)
             MoreRow(Icons.Filled.SystemUpdate, "Check for Updates", "Version ${BuildConfig.VERSION_NAME} · Tap to check", onClick = onNavigateToUpdates)
             MoreRow(Icons.Filled.Logout, "Log out", "Sign out of this dealer account", tint = Color.Red, onClick = { confirmLogout = true })
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -156,7 +158,7 @@ private fun MoreRow(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface
     ) {
@@ -165,8 +167,8 @@ private fun MoreRow(
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(11.dp))
             }
             Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(title, fontWeight = FontWeight.SemiBold, color = if (tint == Color.Red) Color.Red else MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(title, fontWeight = FontWeight.SemiBold, color = if (tint == Color.Red) Color.Red else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -19,9 +19,12 @@ export interface RequeryResult {
   error?: string;
 }
 
-const ACTIVE_STATUSES = "('pending','pay_offline','send_otp','otp_sent','processing','ongoing','timeout')";
+// 'abandoned' stays in the sweep: Paystack reports a charge as abandoned until
+// the customer completes it, and it can still flip to success afterwards. Only
+// the money that never arrives ages out (DEFAULT_MAX_AGE_SEC).
+const ACTIVE_STATUSES = "('pending','pay_offline','send_otp','otp_sent','processing','ongoing','timeout','abandoned')";
 const DEFAULT_MAX_AGE_SEC = 48 * 60 * 60;
-const MAX_ROWS = 10;
+const MAX_ROWS = 25;
 
 export interface RequeryOptions {
   reference?: string;
@@ -53,7 +56,7 @@ export async function requeryPendingPayments(
       FROM paystack_transactions pt
       ${join}
      WHERE ${clauses.join(' AND ')}
-     ORDER BY pt.created_at DESC
+     ORDER BY COALESCE(pt.updated_at, pt.created_at) ASC
      LIMIT ${MAX_ROWS}
   `).bind(...params).all<{ reference: string; account_id: string; amount: number; channel: string | null }>();
 
@@ -85,7 +88,7 @@ export async function requeryPendingPayments(
                  channel = ?,
                  fees = ?,
                  paid_at = ?,
-                 payment_id = ?,
+                 payment_id = COALESCE(payment_id, ?),
                  updated_at = unixepoch()
            WHERE reference = ?
         `).bind(
@@ -104,6 +107,10 @@ export async function requeryPendingPayments(
         ).bind(verified.status, reference).run();
         results.push({ reference, paystackStatus: verified.status, applied: false, amount: Number(row.amount) });
       } else {
+        // Still in flight: bump updated_at so the oldest-checked-first order
+        // rotates through every pending row instead of re-checking the same few.
+        await db.prepare('UPDATE paystack_transactions SET updated_at = unixepoch() WHERE reference = ? AND payment_id IS NULL')
+          .bind(reference).run();
         results.push({ reference, paystackStatus: verified.status, applied: false, amount: Number(row.amount) });
       }
     } catch (err) {

@@ -1,5 +1,6 @@
 package com.touchbase.agent.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +126,9 @@ fun DevicePickerDialog(
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = when (filter) {
@@ -249,7 +252,7 @@ fun DevicePickerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (onScanRequested != null) {
-                            TextButton(onClick = onScanRequested) {
+                            TextButton(onClick = onScanRequested, modifier = Modifier.weight(1f, fill = false)) {
                                 Icon(
                                     Icons.Filled.QrCode2,
                                     contentDescription = null,
@@ -257,14 +260,14 @@ fun DevicePickerDialog(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Scan barcode")
+                                Text("Scan barcode", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         } else {
                             Spacer(modifier = Modifier.width(1.dp))
                         }
                         if (onManualRequested != null) {
-                            TextButton(onClick = onManualRequested) {
-                                Text("Enter manually")
+                            TextButton(onClick = onManualRequested, modifier = Modifier.weight(1f, fill = false)) {
+                                Text("Enter manually", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -314,21 +317,28 @@ private fun DevicePickerRow(
                     device.model.ifBlank { "Device" },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     device.imei,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (filter == DevicePickerFilter.SOLD && !device.customerName.isNullOrBlank()) {
                     Text(
                         device.customerName,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            Spacer(modifier = Modifier.width(8.dp))
             StockChip(filter = filter)
         }
     }
@@ -354,6 +364,6 @@ private fun StockChip(filter: DevicePickerFilter) {
             .background(bg)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
