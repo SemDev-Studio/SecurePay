@@ -1,5 +1,6 @@
 package com.touchbase.agent.ui.enrollment.steps
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,8 +97,11 @@ private fun PassedRow(icon: ImageVector, label: String, passed: Boolean) {
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        Spacer(modifier = Modifier.size(8.dp))
         if (passed) {
             Box(
                 modifier = Modifier
@@ -118,13 +122,17 @@ private fun PassedRow(icon: ImageVector, label: String, passed: Boolean) {
                 "Passed",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF16A34A)
+                color = Color(0xFF16A34A),
+                maxLines = 1,
+                softWrap = false
             )
         } else {
             Text(
                 "Required",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

@@ -1,5 +1,9 @@
 package com.touchbase.user.ui.dashboard
 
+import com.touchbase.user.ui.components.ButtonText
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -141,9 +145,9 @@ fun DashboardScreen(
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("Touch Base", fontWeight = FontWeight.Bold, color = TextPrimary)
-                            Text("Device financing", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Text("Touch Base", fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Device financing", style = MaterialTheme.typography.labelMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -166,7 +170,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (state.isOffline) OfflineBanner()
@@ -219,9 +223,9 @@ private fun HeroStatusCard(state: DeviceUiState) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(accent.copy(alpha = 0.14f), RoundedCornerShape(28.dp))
-                .padding(22.dp)
+                .padding(20.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -233,8 +237,8 @@ private fun HeroStatusCard(state: DeviceUiState) {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, softWrap = false)
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (!state.releaseApproved) {
@@ -242,7 +246,9 @@ private fun HeroStatusCard(state: DeviceUiState) {
                         text = if (state.status == DeviceStatus.LOCKED) "Locked until account is cleared" else "Next due: ${state.remaining.format()}",
                         color = accent,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -270,15 +276,17 @@ private fun MyDeviceCard(account: LoanAccount) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(12.dp))
             LoanStatusChip(account)
         }
 
         Spacer(Modifier.height(14.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric("Paid", formatCentsAsCurrency(account.amountPaidCents, account.currencyCode), Modifier.weight(1f))
             Metric("Remaining", formatCentsAsCurrency(account.remainingBalanceCents, account.currencyCode), Modifier.weight(1f))
         }
@@ -293,12 +301,14 @@ private fun MyDeviceCard(account: LoanAccount) {
         Text(
             text = "${(progress * 100).toInt()}% of ${formatCentsAsCurrency(account.totalLoanAmountCents, account.currencyCode)} repaid",
             style = MaterialTheme.typography.labelMedium,
-            color = TextSecondary
+            color = TextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
 
         Spacer(Modifier.height(14.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric("Next payment", formatLoanDate(account.nextPaymentDueEpochMillis), Modifier.weight(1f))
             Metric("Daily rate", formatCentsAsCurrency(account.dailyRateCents, account.currencyCode), Modifier.weight(1f))
         }
@@ -322,6 +332,8 @@ private fun LoanStatusChip(account: LoanAccount) {
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = tone,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
@@ -333,12 +345,12 @@ private fun LoanAgreementCard(account: LoanAccount) {
     var showAgreement by remember { mutableStateOf(false) }
 
     InfoCard(title = "Loan Agreement", icon = Icons.Filled.Description, accent = Gold) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric("Plan", account.planName, Modifier.weight(1f))
             Metric("Term", "${account.termDays} days", Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric("Total", formatCentsAsCurrency(account.totalLoanAmountCents, account.currencyCode), Modifier.weight(1f))
             Metric(
                 "Started",
@@ -350,13 +362,13 @@ private fun LoanAgreementCard(account: LoanAccount) {
             Spacer(Modifier.height(14.dp))
             OutlinedButton(
                 onClick = { showAgreement = true },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
             ) {
                 Icon(Icons.Filled.Description, contentDescription = null, tint = Gold)
                 Spacer(Modifier.width(8.dp))
-                Text("View signed agreement", fontWeight = FontWeight.SemiBold)
+                ButtonText("View signed agreement", fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -370,7 +382,7 @@ private fun LoanAgreementCard(account: LoanAccount) {
                 }
             },
             title = {
-                Text("Device Financing Agreement", fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Device Financing Agreement", fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -395,7 +407,7 @@ private fun LoanAgreementCard(account: LoanAccount) {
 }
 
 private fun formatLoanDate(epochMillis: Long): String = runCatching {
-    SimpleDateFormat("dd MMMM yyyy", Locale.ENGLISH).format(Date(epochMillis))
+    SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date(epochMillis))
 }.getOrDefault("—")
 
 @Composable
@@ -411,19 +423,19 @@ private fun ActionGrid(
         Button(
             onClick = onPayNow,
             enabled = !state.isProcessingPayment,
-            modifier = Modifier.fillMaxWidth().height(58.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0C))
         ) {
             Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Pay with Mobile Money", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            ButtonText("Pay with Mobile Money", fontWeight = FontWeight.Bold)
         }
 
         OutlinedButton(
             onClick = onRefresh,
             enabled = !state.isProcessingPayment,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
         ) {
@@ -432,7 +444,7 @@ private fun ActionGrid(
             } else {
                 Icon(Icons.Filled.Refresh, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Sync Status", fontWeight = FontWeight.SemiBold)
+                ButtonText("Sync Status", fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -457,13 +469,14 @@ private fun ActionGrid(
 private fun SecondaryAction(text: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(54.dp),
+        modifier = modifier.heightIn(min = 54.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
     ) {
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        ButtonText(text, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -493,7 +506,7 @@ private fun PermissionHealthCard() {
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = {
                     val activity = context as? Activity
@@ -501,18 +514,20 @@ private fun PermissionHealthCard() {
                         ActivityCompat.requestPermissions(activity, missing.toTypedArray(), CUSTOMER_APP_PERMISSION_REQUEST)
                     }
                 },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Color(0xFF1A1200))
-            ) { Text("Grant") }
+            ) { ButtonText("Grant") }
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { context.startActivity(intent) }
                 },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
-            ) { Text("Settings") }
+            ) { ButtonText("Settings") }
         }
     }
 }
@@ -536,7 +551,7 @@ private fun OfflineBanner() {
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Icon(Icons.Filled.Security, contentDescription = null, tint = Amber)
-        Text("Offline - showing cached account state", color = Amber, style = MaterialTheme.typography.bodyMedium)
+        Text("Offline - showing cached account state", color = Amber, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
 
@@ -560,7 +575,7 @@ private fun InfoCard(title: String, icon: ImageVector, accent: Color, content: @
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = CharcoalElevated)
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.size(42.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
@@ -569,7 +584,7 @@ private fun InfoCard(title: String, icon: ImageVector, accent: Color, content: @
                     Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             content()
         }
@@ -579,8 +594,8 @@ private fun InfoCard(title: String, icon: ImageVector, accent: Color, content: @
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

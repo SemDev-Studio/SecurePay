@@ -1,5 +1,15 @@
 package com.touchbase.user.ui.account
 
+import com.touchbase.user.ui.components.ButtonText
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,7 +114,7 @@ fun AccountScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("My Account", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                title = { Text("My Account", fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
@@ -128,8 +138,8 @@ fun AccountScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Account Information Card
             AccountInfoCard(account)
@@ -172,14 +182,14 @@ private fun AccountInfoCard(account: LoanAccount?) {
             
             InfoRow(Icons.Filled.Person, "Account Number", account?.id?.takeLast(8) ?: "N/A")
             InfoRow(Icons.Filled.Phone, "Phone", account?.phoneNumber ?: "N/A")
-            InfoRow(Icons.Filled.Lock, "Status", if (account?.isStolen == true) "Stolen" else "Active")
+            InfoRow(Icons.Filled.VerifiedUser, "Status", if (account?.isStolen == true) "Stolen" else "Active")
             
             account?.let { acc ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Loan Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    InfoRow(Icons.Filled.Lock, "Plan", acc.planName)
-                    InfoRow(Icons.Filled.Lock, "Daily Rate", "GH₵${"%.2f".format(acc.dailyRateCents / 100.0)}")
-                    InfoRow(Icons.Filled.Lock, "Remaining", "GH₵${"%.2f".format(acc.remainingBalanceCents / 100.0)}")
+                    InfoRow(Icons.Filled.Description, "Plan", acc.planName)
+                    InfoRow(Icons.Filled.Payments, "Daily Rate", "GH₵${"%.2f".format(acc.dailyRateCents / 100.0)}")
+                    InfoRow(Icons.Filled.AccountBalanceWallet, "Remaining", "GH₵${"%.2f".format(acc.remainingBalanceCents / 100.0)}")
                 }
             }
         }
@@ -230,7 +240,7 @@ private fun ChangePasswordCard(
                 trailingIcon = {
                     IconButton(onClick = onToggleCurrentPassword) {
                         Icon(
-                            if (showCurrentPassword) Icons.Filled.Check else Icons.Filled.Lock,
+                            if (showCurrentPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (showCurrentPassword) "Hide" else "Show",
                             tint = Gold
                         )
@@ -252,7 +262,7 @@ private fun ChangePasswordCard(
                 trailingIcon = {
                     IconButton(onClick = onToggleNewPassword) {
                         Icon(
-                            if (showNewPassword) Icons.Filled.Check else Icons.Filled.Lock,
+                            if (showNewPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (showNewPassword) "Hide" else "Show",
                             tint = Gold
                         )
@@ -274,7 +284,7 @@ private fun ChangePasswordCard(
                 trailingIcon = {
                     IconButton(onClick = onToggleConfirmPassword) {
                         Icon(
-                            if (showConfirmPassword) Icons.Filled.Check else Icons.Filled.Lock,
+                            if (showConfirmPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (showConfirmPassword) "Hide" else "Show",
                             tint = Gold
                         )
@@ -302,14 +312,14 @@ private fun ChangePasswordCard(
             Button(
                 onClick = onChangePassword,
                 enabled = !isLoading && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0C))
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color(0xFF0B0B0C))
                 } else {
-                    Text("Change Password", fontWeight = FontWeight.Bold)
+                    ButtonText("Change Password", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -325,7 +335,7 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, modifier = Modifier.width(120.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = TextPrimary, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.45f))
+        Text(value.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(0.55f))
     }
 }

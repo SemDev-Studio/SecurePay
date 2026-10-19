@@ -1,5 +1,13 @@
 package com.touchbase.user.ui.payments
 
+import com.touchbase.user.ui.components.SectionHeader
+import com.touchbase.user.ui.components.PaymentListItem
+import com.touchbase.user.ui.components.LoadingState
+import com.touchbase.user.ui.components.HeroCardShape
+import com.touchbase.user.ui.components.EmptyState
+import com.touchbase.user.ui.components.ButtonText
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,7 +75,7 @@ fun PaymentsScreen(
         containerColor = Charcoal,
         topBar = {
             TopAppBar(
-                title = { Text("Payment History", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                title = { Text("Payment History", fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
@@ -88,7 +96,7 @@ fun PaymentsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                CircularProgressIndicator(color = Emerald)
+                LoadingState(message = "Loading your payments…")
             }
         } else {
             Column(
@@ -101,11 +109,11 @@ fun PaymentsScreen(
             ) {
                 account?.let {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        shape = HeroCardShape,
                         colors = CardDefaults.cardColors(containerColor = CharcoalElevated)
                     ) {
-                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 "Remaining balance",
                                 style = MaterialTheme.typography.labelMedium,
@@ -113,14 +121,16 @@ fun PaymentsScreen(
                             )
                             Text(
                                 formatCentsAsCurrency(it.remainingBalanceCents, it.currencyCode),
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
                             Button(
                                 onClick = onPayNow,
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Emerald,
@@ -129,33 +139,25 @@ fun PaymentsScreen(
                             ) {
                                 Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Pay with Mobile Money", fontWeight = FontWeight.Bold)
+                                ButtonText("Pay with Mobile Money", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
                 if (payments.isEmpty()) {
-                    Spacer(Modifier.height(24.dp))
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            Icons.Filled.Receipt,
-                            contentDescription = null,
-                            tint = TextSecondary,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "No payments yet",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextSecondary
-                        )
-                    }
+                    Spacer(Modifier.height(8.dp))
+                    EmptyState(
+                        icon = Icons.Filled.Receipt,
+                        title = "No payments yet",
+                        message = "Your payments will appear here as soon as they are confirmed."
+                    )
                 } else {
-                    Spacer(Modifier.height(4.dp))
+                    SectionHeader(
+                        title = "Recent payments",
+                        trailing = "${payments.size} ${if (payments.size == 1) "payment" else "payments"}",
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                     payments.forEach { payment ->
                         PaymentCard(payment, account)
                     }
@@ -169,48 +171,12 @@ fun PaymentsScreen(
 @Composable
 private fun PaymentCard(payment: PaymentEntry, account: LoanAccount?) {
     val currencyCode = account?.currencyCode ?: "GHS"
-    val date = java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault())
-        .format(java.util.Date(payment.createdAt))
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CharcoalElevated)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = payment.method.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = date,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-                if (!payment.reference.isNullOrBlank()) {
-                    Text(
-                        text = "Ref: ${payment.reference}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-            }
-            Text(
-                text = formatCentsAsCurrency(payment.amount, currencyCode),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Emerald
-            )
-        }
-    }
+    PaymentListItem(
+        method = payment.method,
+        amountText = formatCentsAsCurrency(payment.amount, currencyCode),
+        epochMillis = payment.createdAt,
+        reference = payment.reference.orEmpty(),
+        amountColor = Emerald,
+        containerColor = CharcoalElevated
+    )
 }

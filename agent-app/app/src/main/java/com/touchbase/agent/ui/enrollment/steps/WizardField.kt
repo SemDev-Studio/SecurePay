@@ -1,5 +1,8 @@
 package com.touchbase.agent.ui.enrollment.steps
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -175,6 +178,7 @@ fun WizardDropdown(
 }
 
 /** Horizontal green-tinted radio options — M-KOPA style ("Gender: (•) Male ( ) Female"). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WizardRadioRow(
     label: String,
@@ -190,14 +194,19 @@ fun WizardRadioRow(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        // FlowRow so long option lists (e.g. marital status) wrap onto a second
+        // line instead of running off the edge on 360dp screens.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             options.forEach { option ->
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 16.dp)
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(360.dp))
+                        .clickable { onSelect(option) }
+                        .padding(end = 16.dp)
                 ) {
                     RadioButton(
                         selected = selected == option,
@@ -207,7 +216,9 @@ fun WizardRadioRow(
                         option,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (selected == option) FontWeight.SemiBold else FontWeight.Normal,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -235,6 +246,7 @@ fun WizardSectionHeader(
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             title,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground

@@ -28,7 +28,7 @@ export const GET: RequestHandler = async ({ locals, url, platform }) => {
 
   const ACTIONS = new Set([
     'LOGIN', 'CUSTOMER_CREATED', 'CUSTOMER_EDITED', 'CUSTOMER_DELETED',
-    'PAYMENT_RECORDED', 'DEVICE_REGISTERED', 'AGENT_APPROVED', 'AGENT_REJECTED'
+    'PAYMENT_RECORDED', 'PAYMENT_VOIDED', 'DEVICE_REGISTERED', 'AGENT_APPROVED', 'AGENT_REJECTED'
   ]);
   if (action && ACTIONS.has(action)) {
     clauses.push('act.action = ?');

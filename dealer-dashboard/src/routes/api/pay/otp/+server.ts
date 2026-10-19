@@ -54,7 +54,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
              SET status = 'success',
                  gateway_response = 'Successful',
                  paid_at = ?,
-                 payment_id = ?,
+                 payment_id = COALESCE(payment_id, ?),
                  updated_at = ?
            WHERE reference = ?
         `).bind(paidAt, paymentId, nowSec, reference).run();

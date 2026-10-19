@@ -1,6 +1,7 @@
 package com.touchbase.agent.ui.auth
 
 
+import androidx.compose.foundation.layout.heightIn
 import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ fun LoginScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             isError = errorMessage != null,
                             shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -226,7 +227,7 @@ fun LoginScreen(
                             },
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             isError = errorMessage != null,
                             shape = RoundedCornerShape(14.dp),
                             colors = outlinedFieldColors()
@@ -273,7 +274,7 @@ fun LoginScreen(
                             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                         ),
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -304,10 +305,13 @@ fun LoginScreen(
                 Text(
                     text = "Don't have an account? ",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Text(
                     text = "Register here",
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable(

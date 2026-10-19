@@ -78,6 +78,7 @@
       case 'CUSTOMER_EDITED': return 'Customer edited';
       case 'CUSTOMER_DELETED': return 'Customer deleted';
       case 'PAYMENT_RECORDED': return 'Payment recorded';
+      case 'PAYMENT_VOIDED': return 'Duplicate payment removed';
       case 'DEVICE_REGISTERED': return 'Device registered';
       case 'AGENT_APPROVED': return 'Application approved';
       case 'AGENT_REJECTED': return 'Application rejected';
@@ -93,6 +94,7 @@
       case 'LOGIN': return 'bg-surface-100 text-ink-secondary';
       case 'AGENT_APPROVED': return 'bg-emerald/15 text-emerald';
       case 'AGENT_REJECTED':
+      case 'PAYMENT_VOIDED':
       case 'CUSTOMER_DELETED': return 'bg-crimson/15 text-crimson';
       default: return 'bg-surface-100 text-ink-secondary';
     }

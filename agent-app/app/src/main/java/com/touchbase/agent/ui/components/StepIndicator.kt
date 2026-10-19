@@ -1,5 +1,6 @@
 package com.touchbase.agent.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +97,8 @@ fun StepIndicator(
                     fontWeight = if (index == currentIndex) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isDone) MaterialTheme.colorScheme.onBackground
                     else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
