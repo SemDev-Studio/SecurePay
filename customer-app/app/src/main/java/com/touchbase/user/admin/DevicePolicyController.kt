@@ -7,6 +7,8 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.telecom.TelecomManager
 import android.os.Build
@@ -74,6 +76,7 @@ class DevicePolicyController(context: Context) {
             return
         }
         applyBaseLoanSecurity(frpAccountIds)
+        enableLockHomePinning()
         blockScreenCapture()
         hardenKeyguard()
         setPermittedInputMethods()
@@ -82,11 +85,52 @@ class DevicePolicyController(context: Context) {
     }
 
     /**
+     * Pins LockHomeActivity (directBootAware alias of LockTaskActivity) as the
+     * persistent HOME launcher while the device is locked. Eliminates the ~1 min
+     * force-restart (Power + Vol Down) window before BOOT_COMPLETED fires.
+     */
+    fun enableLockHomePinning() {
+        if (!isDeviceOwner) return
+        runCatching {
+            val lockHome = ComponentName(appContext.packageName, LOCK_HOME_ACTIVITY)
+            appContext.packageManager.setComponentEnabledSetting(
+                lockHome,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            val filter = IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            dpm.addPersistentPreferredActivity(admin, filter, lockHome)
+            SecureLog.i(TAG, "Persistent lock home pinning enabled")
+        }.onFailure { SecureLog.w(TAG, "enableLockHomePinning failed: ${it.message}") }
+    }
+
+    /**
+     * Restores the normal OEM launcher when the device is unlocked or released.
+     */
+    fun clearLockHomePinning() {
+        runCatching {
+            if (isDeviceOwner) {
+                dpm.clearPackagePersistentPreferredActivities(admin, appContext.packageName)
+            }
+            val lockHome = ComponentName(appContext.packageName, LOCK_HOME_ACTIVITY)
+            appContext.packageManager.setComponentEnabledSetting(
+                lockHome,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        }.onFailure { SecureLog.w(TAG, "clearLockHomePinning failed: ${it.message}") }
+    }
+
+    /**
      * Clears only lock-screen/kiosk hardening after a customer comes current.
      * Do NOT clear base loan restrictions here; the phone is still financed until
      * the server sends releaseApproved=true.
      */
     fun releaseRestrictions() {
+        clearLockHomePinning()
         if (!isAdminActive) return
         allowScreenCapture()
         clearPermittedInputMethods()
@@ -414,5 +458,6 @@ class DevicePolicyController(context: Context) {
         private const val TAG = "SecurePayDPC"
         private const val SETTINGS_PACKAGE = "com.android.settings"
         private const val EMERGENCY_NUMBER = "112"
+        private const val LOCK_HOME_ACTIVITY = "com.touchbase.user.ui.lock.LockHomeActivity"
     }
 }

@@ -6,6 +6,8 @@ export interface EmergencyReleaseGrantRow {
   account_id: string;
   imei: string;
   device_id: string | null;
+  device_hmac_secret: string | null;
+  fcm_token: string | null;
   reason: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -18,12 +20,14 @@ export interface EmergencyReleaseGrantInput {
   imei: string;
   accountId?: string;
   deviceId?: string;
+  deviceHmacSecret?: string | null;
+  fcmToken?: string | null;
   reason?: string;
   createdBy?: string;
   createdByName?: string;
 }
 
-const ACTIVE_GRANT_TTL_SECONDS = 7 * 24 * 60 * 60;
+const ACTIVE_GRANT_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 export async function ensureEmergencyReleaseSchema(db: D1Database): Promise<void> {
   await db.prepare(`
@@ -32,6 +36,8 @@ export async function ensureEmergencyReleaseSchema(db: D1Database): Promise<void
       account_id TEXT NOT NULL DEFAULT '',
       imei TEXT NOT NULL,
       device_id TEXT,
+      device_hmac_secret TEXT,
+      fcm_token TEXT,
       reason TEXT NOT NULL DEFAULT '',
       created_by TEXT,
       created_by_name TEXT,
@@ -40,6 +46,9 @@ export async function ensureEmergencyReleaseSchema(db: D1Database): Promise<void
       expires_at INTEGER
     )
   `).run();
+  // Safe online upgrade for databases created before these columns existed.
+  await db.prepare('ALTER TABLE emergency_release_grants ADD COLUMN device_hmac_secret TEXT').run().catch(() => {});
+  await db.prepare('ALTER TABLE emergency_release_grants ADD COLUMN fcm_token TEXT').run().catch(() => {});
   await db.prepare(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_emergency_release_grants_active_imei
       ON emergency_release_grants(imei) WHERE consumed_at IS NULL
@@ -88,6 +97,8 @@ export async function createEmergencyReleaseGrant(
   const expiresAt = nowSec + ACTIVE_GRANT_TTL_SECONDS;
   const accountId = String(input.accountId ?? '').trim();
   const deviceId = String(input.deviceId ?? '').trim();
+  const deviceHmacSecret = String(input.deviceHmacSecret ?? '').trim() || null;
+  const fcmToken = String(input.fcmToken ?? '').trim() || null;
   const reason = String(input.reason ?? '').trim() || 'Administrator emergency release';
   const createdBy = String(input.createdBy ?? '').trim();
   const createdByName = String(input.createdByName ?? '').trim();
@@ -98,6 +109,8 @@ export async function createEmergencyReleaseGrant(
       UPDATE emergency_release_grants
          SET account_id = CASE WHEN ? = '' THEN account_id ELSE ? END,
              device_id = COALESCE(NULLIF(?, ''), device_id),
+             device_hmac_secret = COALESCE(?, device_hmac_secret),
+             fcm_token = COALESCE(?, fcm_token),
              reason = ?,
              created_by = ?,
              created_by_name = ?,
@@ -106,7 +119,7 @@ export async function createEmergencyReleaseGrant(
              consumed_at = NULL
        WHERE id = ?
     `).bind(
-      accountId, accountId, deviceId, reason, createdBy, createdByName, nowSec, expiresAt, active.id
+      accountId, accountId, deviceId, deviceHmacSecret, fcmToken, reason, createdBy, createdByName, nowSec, expiresAt, active.id
     ).run();
     return (await db.prepare('SELECT * FROM emergency_release_grants WHERE id = ?')
       .bind(active.id).first<EmergencyReleaseGrantRow>())!;
@@ -117,6 +130,8 @@ export async function createEmergencyReleaseGrant(
     account_id: accountId,
     imei: input.imei,
     device_id: deviceId || null,
+    device_hmac_secret: deviceHmacSecret,
+    fcm_token: fcmToken,
     reason,
     created_by: createdBy || null,
     created_by_name: createdByName || null,
@@ -126,12 +141,12 @@ export async function createEmergencyReleaseGrant(
   };
   await db.prepare(`
     INSERT INTO emergency_release_grants (
-      id, account_id, imei, device_id, reason, created_by, created_by_name,
+      id, account_id, imei, device_id, device_hmac_secret, fcm_token, reason, created_by, created_by_name,
       created_at, consumed_at, expires_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
   `).bind(
-    grant.id, grant.account_id, grant.imei, grant.device_id, grant.reason,
-    grant.created_by, grant.created_by_name, grant.created_at, grant.expires_at
+    grant.id, grant.account_id, grant.imei, grant.device_id, grant.device_hmac_secret, grant.fcm_token,
+    grant.reason, grant.created_by, grant.created_by_name, grant.created_at, grant.expires_at
   ).run();
   return grant;
 }

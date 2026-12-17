@@ -104,6 +104,7 @@ class HeartbeatWorker(
                 } else {
                     runCatching { repository?.reportReleaseComplete() }
                 }
+                LockEnforcer.cancelLockAlert(applicationContext)
                 runCatching { com.touchbase.user.admin.DevicePolicyController(applicationContext).releaseManagementForPaidLoan() }
             }
         }

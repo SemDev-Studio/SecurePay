@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { getDb, computeAccountStatus, errorResponse, releaseFields, getDealerSecurityPolicy, getPaystackSecret } from '$lib/api/server';
 import { pushCustomerDevice, cedisLabel } from '$lib/notify';
 import { requeryPendingPayments } from '$lib/paystack-sync';
+import { getActiveEmergencyGrant } from '$lib/api/emergency-release';
 
 /**
  * Customer trigger: "payment reminder". The managed app calls this endpoint
@@ -73,8 +74,38 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
   const account = await db.prepare('SELECT * FROM accounts WHERE device_id = ? AND id = ?').bind(device.id as string, accountId).first();
 
   if (!account) {
+    const grant = await getActiveEmergencyGrant(db, imei, accountId);
+    if (grant && locals.hmacScope === 'device') {
+      const now = Date.now();
+      return json({
+        enrolled: true,
+        emergencyRelease: true,
+        device: {
+          id: device.id,
+          imei: device.imei,
+          model: device.model
+        },
+        account: {
+          id: accountId,
+          customerName: 'Released Device',
+          status: 'RELEASED',
+          nextPaymentDue: now + 365 * 24 * 60 * 60 * 1000,
+          amountPaid: 0,
+          totalLoanAmount: 0,
+          dailyRate: 0,
+          isStolen: false,
+          releaseApproved: true,
+          releaseApprovedAt: Number(grant.created_at) * 1000,
+          releasedAt: null
+        },
+        creditedPendingPayments: 0,
+        securityPolicy: { version: 0, frpEnabled: false, frpAccountIds: [] },
+        serverTime: now
+      });
+    }
     return json({
       enrolled: false,
+      emergencyRelease: Boolean(grant),
       device: {
         id: device.id,
         imei: device.imei,

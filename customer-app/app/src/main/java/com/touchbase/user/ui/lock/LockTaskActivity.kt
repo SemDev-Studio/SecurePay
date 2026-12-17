@@ -9,14 +9,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.touchbase.user.SecurePayApplication
 import com.touchbase.user.admin.DevicePolicyController
 import com.touchbase.user.data.model.DeviceStatus
+import com.touchbase.user.data.remote.DeviceTokenManager
 import com.touchbase.user.domain.RemainingTime
 import com.touchbase.user.ui.theme.SecurePayTheme
 import com.touchbase.user.util.SecureLog
+import com.touchbase.user.worker.LockEnforcer
 import com.touchbase.user.worker.TrackingService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,14 +34,45 @@ class LockTaskActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        runCatching { enableEdgeToEdge() }
 
         policyController = DevicePolicyController(this)
 
+        val tokenManager = runCatching { DeviceTokenManager(this) }
+            .getOrElse { DeviceTokenManager.fallback(this) }
+
+        // Guard: if management was already released (e.g. by HeartbeatWorker) or
+        // the device is no longer actually locked, clear LockHomeActivity pinning
+        // and exit cleanly so a paid/released user can never be stranded here.
+        if (!policyController.isDeviceOwnerApp && !policyController.isAdminActive) {
+            SecureLog.i(TAG, "LockTaskActivity launched after management removal — exiting")
+            policyController.clearLockHomePinning()
+            LockEnforcer.cancelLockAlert(this)
+            finish()
+            return
+        }
+        if (tokenManager.cachedReleaseApproved) {
+            SecureLog.i(TAG, "LockTaskActivity launched with releaseApproved=true — releasing")
+            releaseAndFinish()
+            return
+        }
+        if (tokenManager.isRegistered && !tokenManager.cachedEmergencyReleaseApproved) {
+            val due = tokenManager.cachedNextPaymentDue
+            val lockedByDealer = tokenManager.cachedLockedByDealer
+            val stolen = tokenManager.cachedIsStolen
+            if (!lockedByDealer && !stolen && due > 0L) {
+                val status = DeviceStatus.evaluate(due, false, tokenManager.getTrustedTimeMillis())
+                if (status != DeviceStatus.LOCKED) {
+                    SecureLog.i(TAG, "LockTaskActivity launched while status=$status — exiting")
+                    releaseAndFinish()
+                    return
+                }
+            }
+        }
+
         SecureLog.w(TAG, "LockTaskActivity created — entering pinned lock mode")
-        val tokenManager = com.touchbase.user.data.remote.DeviceTokenManager(this)
         uiState.value = uiState.value.copy(emergencyRelease = tokenManager.cachedEmergencyReleaseApproved)
-        if (tokenManager.cachedIsStolen && !tokenManager.accountId.isNullOrBlank()) {
+        if (tokenManager.cachedIsStolen && !tokenManager.accountId.isNullOrBlank() && DeviceTokenManager.isUserUnlocked(this)) {
             runCatching { TrackingService.start(this, tokenManager.accountId!!) }
         }
         policyController.startLockTask(this)
@@ -58,7 +90,32 @@ class LockTaskActivity : ComponentActivity() {
                     while (true) {
                         trustedNow.value = repository.trustedTime
                         updateRemaining(repository, trustedNow.value)
+                        if (!policyController.isDeviceOwnerApp && !policyController.isAdminActive) {
+                            releaseAndFinish()
+                            break
+                        }
                         delay(1_000)
+                    }
+                }
+
+                // Automatically check for payment unlock or admin-authorized emergency
+                // release on launch and every 30s while locked so devices recover
+                // without requiring manual button taps.
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        if (DeviceTokenManager.isUserUnlocked(this@LockTaskActivity)) {
+                            runCatching {
+                                val hb = repository.heartbeat()
+                                if (hb.isFailure) {
+                                    repository.checkEmergencyRelease()
+                                }
+                            }
+                            if (repository.cachedReleaseApproved) {
+                                releaseAndFinish()
+                                break
+                            }
+                        }
+                        delay(30_000)
                     }
                 }
 
@@ -80,7 +137,7 @@ class LockTaskActivity : ComponentActivity() {
                             } else {
                                 runCatching { TrackingService.stop(this@LockTaskActivity) }
                             }
-                            if (status != DeviceStatus.LOCKED) {
+                            if (status != DeviceStatus.LOCKED || account.releaseApproved) {
                                 SecureLog.i(TAG, "Status no longer LOCKED — releasing lock")
                                 releaseAndFinish()
                             }
@@ -112,27 +169,33 @@ class LockTaskActivity : ComponentActivity() {
                             isSyncing = true
                             uiState.value = uiState.value.copy(isSyncing = true, message = "Syncing with server…")
                             lifecycleScope.launch {
-                                runCatching { repository.heartbeat() }
-                                    .onSuccess {
-                                        val now = repository.trustedTime
-                                        updateRemaining(repository, now)
-                                        uiState.value = uiState.value.copy(
-                                            isSyncing = false,
-                                            emergencyRelease = repository.cachedEmergencyReleaseApproved,
-                                            message = if (repository.cachedEmergencyReleaseApproved) {
-                                                "Emergency release authorized. Tap Emergency release to remove management."
-                                            } else {
-                                                "Synced. If you've paid, your device will unlock shortly."
-                                            }
-                                        )
-                                    }
-                                    .onFailure {
-                                        uiState.value = uiState.value.copy(
-                                            isSyncing = false,
-                                            message = "Sync failed. Please check your connection and retry."
-                                        )
-                                    }
-                                    isSyncing = false
+                                val hbResult = repository.heartbeat()
+                                if (hbResult.isSuccess) {
+                                    val now = repository.trustedTime
+                                    updateRemaining(repository, now)
+                                    val emergency = repository.cachedEmergencyReleaseApproved
+                                    uiState.value = uiState.value.copy(
+                                        isSyncing = false,
+                                        emergencyRelease = emergency,
+                                        message = if (emergency) {
+                                            "Emergency release authorized. Tap Emergency release to remove management."
+                                        } else {
+                                            "Synced. If you've paid, your device will unlock shortly."
+                                        }
+                                    )
+                                } else {
+                                    val emergency = repository.checkEmergencyRelease().getOrDefault(false)
+                                    uiState.value = uiState.value.copy(
+                                        isSyncing = false,
+                                        emergencyRelease = emergency || repository.cachedEmergencyReleaseApproved,
+                                        message = if (emergency || repository.cachedEmergencyReleaseApproved) {
+                                            "Emergency release authorized. Tap Emergency release to remove management."
+                                        } else {
+                                            "Sync failed. Please check your connection and retry."
+                                        }
+                                    )
+                                }
+                                isSyncing = false
                             }
                         }
                     },
@@ -140,7 +203,7 @@ class LockTaskActivity : ComponentActivity() {
                         if (!uiState.value.isEmergencyReleasing) {
                             uiState.value = uiState.value.copy(isEmergencyReleasing = true, message = "Removing device management…")
                             lifecycleScope.launch {
-                                val completed = runCatching { repository.reportEmergencyReleaseComplete() }.isSuccess
+                                val completed = repository.reportEmergencyReleaseComplete().isSuccess
                                 if (completed) {
                                     emergencyReleaseAndFinish()
                                 } else {
@@ -157,6 +220,13 @@ class LockTaskActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!policyController.isDeviceOwnerApp && !policyController.isAdminActive) {
+            releaseAndFinish()
+        }
+    }
+
     private fun updateRemaining(
         repository: com.touchbase.user.data.repository.DeviceRepository,
         now: Long
@@ -169,6 +239,7 @@ class LockTaskActivity : ComponentActivity() {
     }
 
     private fun emergencyReleaseAndFinish() {
+        LockEnforcer.cancelLockAlert(this)
         policyController.releaseRestrictions()
         runCatching { policyController.releaseManagementForPaidLoan() }
         policyController.stopLockTask(this)
@@ -177,6 +248,7 @@ class LockTaskActivity : ComponentActivity() {
     }
 
     private fun releaseAndFinish() {
+        LockEnforcer.cancelLockAlert(this)
         policyController.releaseRestrictions()
         policyController.stopLockTask(this)
     }

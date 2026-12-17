@@ -120,17 +120,20 @@ class SecurePayApplication : Application() {
             nm.createNotificationChannel(channel)
         }.onFailure { SecureLog.w(TAG, "Notification channel creation failed", it) }
 
-        runCatching {
-            if (tokenManager.isRegistered) {
-                HeartbeatWorker.schedule(this)
-                AppUpdateWorker.schedule(this)
-                TrackingWorker.schedule(this)
-            }
-            // Offline lock enforcement runs regardless of registration state so
-            // a registration-recovery race can not leave an overdue phone unlocked.
-            LockWatchdogWorker.schedule(this)
-            LockDeadlineScheduler.sync(this)
-        }.onFailure { SecureLog.e(TAG, "Worker scheduling failed", it) }
+        if (DeviceTokenManager.isUserUnlocked(this)) {
+            runCatching { tokenManager.syncDeMirrorIfUnlocked() }
+            runCatching {
+                if (tokenManager.isRegistered) {
+                    HeartbeatWorker.schedule(this)
+                    AppUpdateWorker.schedule(this)
+                    TrackingWorker.schedule(this)
+                }
+                // Offline lock enforcement runs regardless of registration state so
+                // a registration-recovery race can not leave an overdue phone unlocked.
+                LockWatchdogWorker.schedule(this)
+                LockDeadlineScheduler.sync(this)
+            }.onFailure { SecureLog.e(TAG, "Worker scheduling failed", it) }
+        }
 
         runCatching {
             val tm = DeviceTokenManager.fallback(this)

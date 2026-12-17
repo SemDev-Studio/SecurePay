@@ -265,8 +265,11 @@ class DeviceRepository(
             val requestTime = System.currentTimeMillis()
             val response = globalApi.emergencyRelease(mapOf("accountId" to accountId, "imei" to imei))
             updateServerTimeOffset(requestTime, response.serverTime)
-            tokenManager.saveEmergencyReleaseApproved(false)
-            _emergencyRelease.value = false
+            // Keep cachedEmergencyReleaseApproved=true until the app is uninstalled
+            // so MainActivity opens EmergencyReleaseScreen with the Uninstall button
+            // instead of NotProvisionedScreen after Device Owner is cleared.
+            tokenManager.saveEmergencyReleaseApproved(true)
+            _emergencyRelease.value = true
             Result.success(Unit)
         } catch (e: Exception) {
             SecureLog.e(TAG, "emergency release completion failed", e)
@@ -290,9 +293,9 @@ class DeviceRepository(
     }
 
     suspend fun checkForAppUpdate(): Result<com.touchbase.user.data.model.AppUpdateResponse> = withContext(Dispatchers.IO) {
+        val accountId = tokenManager.accountId.orEmpty()
+        val imei = tokenManager.imei.orEmpty()
         try {
-            val accountId = tokenManager.accountId.orEmpty()
-            val imei = tokenManager.imei.orEmpty()
             ensurePerDeviceApi(accountId, imei)
             val requestTime = System.currentTimeMillis()
             val response = api.appUpdate(
@@ -303,6 +306,17 @@ class DeviceRepository(
             updateServerTimeOffset(requestTime, response.serverTime)
             Result.success(response)
         } catch (e: Exception) {
+            // If per-device HMAC was rejected (e.g. account deleted on server),
+            // retry with bootstrap HMAC so deleted-account phones can still pull OTA fixes.
+            if (e is HttpException && e.code() == 401 && BuildConfig.HMAC_SECRET.isNotBlank()) {
+                return@withContext runCatching {
+                    val globalApi = com.touchbase.user.data.remote.ApiModule.provideApi(BuildConfig.HMAC_SECRET, imei)
+                    val requestTime = System.currentTimeMillis()
+                    val response = globalApi.appUpdate(BuildConfig.VERSION_CODE, "", imei)
+                    updateServerTimeOffset(requestTime, response.serverTime)
+                    response
+                }
+            }
             SecureLog.e(TAG, "appUpdate check failed", e)
             Result.failure(e)
         }

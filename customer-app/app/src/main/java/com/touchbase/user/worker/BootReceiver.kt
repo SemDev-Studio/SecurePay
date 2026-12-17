@@ -3,77 +3,90 @@ package com.touchbase.user.worker
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.touchbase.user.util.SecureLog
 import com.touchbase.user.admin.DevicePolicyController
-import com.touchbase.user.data.model.DeviceStatus
 import com.touchbase.user.data.remote.DeviceTokenManager
+import com.touchbase.user.util.SecureLog
 
+/**
+ * Enforces lock state at every boot / unlock / package-upgrade / clock-change boundary.
+ *
+ * Eliminates the ~1-minute force-restart bypass window (Power + Vol Down):
+ *  - During Direct Boot (LOCKED_BOOT_COMPLETED, before PIN/swipe unlock), reads
+ *    the Device-Protected Storage lock mirror and immediately arms persistent
+ *    LockHomeActivity pinning + lockNow() + full-screen intent without touching
+ *    CE storage or WorkManager.
+ *  - On USER_UNLOCKED (fires immediately on unlock, 45–90s before BOOT_COMPLETED
+ *    on Samsung/budget Android), enforces lock immediately and starts workers.
+ *  - On MY_PACKAGE_REPLACED (after OTA or manual APK upgrade), triggers an
+ *    immediate heartbeat so pending emergency releases take effect within seconds.
+ */
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in BOOT_ACTIONS) return
+        val action = intent.action ?: return
+        if (action !in HANDLED_ACTIONS) return
 
-        SecureLog.i(TAG, "Boot received: ${intent.action}, scheduling heartbeat and enforcing lock state")
+        val appContext = context.applicationContext
+        val unlocked = DeviceTokenManager.isUserUnlocked(appContext)
+        SecureLog.i(TAG, "System event received: action=$action unlocked=$unlocked")
 
-        HeartbeatWorker.schedule(context)
-        AppUpdateWorker.schedule(context)
-        TrackingWorker.schedule(context)
-        LockWatchdogWorker.schedule(context)
-        // Re-arm the exact deadline alarm — alarms do not survive a reboot.
-        LockDeadlineScheduler.sync(context)
+        // Phase 1: Direct Boot (before PIN/swipe unlock).
+        // Never touch WorkManager or CE storage here; use DE lock mirror only.
+        if (!unlocked) {
+            runCatching {
+                LockEnforcer.evaluateAndEnforce(appContext, "direct_boot_$action")
+            }.onFailure { SecureLog.e(TAG, "Direct Boot lock enforcement failed", it) }
+            return
+        }
 
-        val policyController = DevicePolicyController(context)
-        val tokenManager = DeviceTokenManager(context)
+        // Phase 2: User is unlocked — schedule workers + enforce lock state immediately.
+        runCatching { HeartbeatWorker.schedule(appContext) }
+        runCatching { AppUpdateWorker.schedule(appContext) }
+        runCatching { TrackingWorker.schedule(appContext) }
+        runCatching { LockWatchdogWorker.schedule(appContext) }
+        runCatching { LockDeadlineScheduler.sync(appContext) }
+
+        val policyController = DevicePolicyController(appContext)
+        val tokenManager = runCatching { DeviceTokenManager(appContext) }
+            .getOrElse { DeviceTokenManager.fallback(appContext) }
+        tokenManager.syncDeMirrorIfUnlocked()
 
         if (!tokenManager.isRegistered) {
             SecureLog.i(TAG, "Device not registered, skipping lock enforcement")
             return
         }
 
-        if (!tokenManager.cachedReleaseApproved && !tokenManager.cachedEmergencyReleaseApproved) {
-            policyController.applyBaseLoanSecurity(tokenManager.cachedFrpAccountIds)
-        }
-
         if (tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) {
-            SecureLog.i(TAG, "Release approved, skipping lock enforcement")
+            SecureLog.i(TAG, "Release approved, removing management")
             policyController.releaseManagementForPaidLoan()
+            LockEnforcer.cancelLockAlert(appContext)
             return
         }
 
-        val cachedDue = tokenManager.cachedNextPaymentDue
-        val cachedLockedByDealer = tokenManager.cachedLockedByDealer
+        policyController.applyBaseLoanSecurity(tokenManager.cachedFrpAccountIds)
 
-        if (cachedDue <= 0L) {
-            SecureLog.w(TAG, "No cached payment due data, cannot determine lock state")
-            return
+        // Immediate BAL-compliant lock evaluation + persistent LockHomeActivity pinning.
+        LockEnforcer.evaluateAndEnforce(appContext, "boot_$action")
+
+        // Trigger an immediate best-effort sync after reboot or APK update so any
+        // server-side unlock or emergency release is picked up right away.
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == Intent.ACTION_USER_UNLOCKED ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            runCatching { HeartbeatWorker.runNow(appContext) }
         }
-
-        val trustedTime = tokenManager.getTrustedTimeMillis()
-        val status = DeviceStatus.evaluate(cachedDue, cachedLockedByDealer, trustedTime)
-        if (status == DeviceStatus.LOCKED) {
-            SecureLog.w(TAG, "Device should be LOCKED based on cached data, enforcing lock + pinning")
-            policyController.enforceLock(tokenManager.cachedFrpAccountIds)
-            launchLockTask(context)
-        } else {
-            SecureLog.i(TAG, "Device status: $status, releasing restrictions")
-            policyController.releaseRestrictions()
-        }
-    }
-
-    private fun launchLockTask(context: Context) {
-        runCatching {
-            val intent = Intent(context, com.touchbase.user.ui.lock.LockTaskActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
-            context.startActivity(intent)
-        }.onFailure { SecureLog.e(TAG, "Failed to launch LockTaskActivity", it) }
     }
 
     companion object {
         private const val TAG = "BootReceiver"
-        private val BOOT_ACTIONS = setOf(
+        private val HANDLED_ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_LOCKED_BOOT_COMPLETED,
+            Intent.ACTION_USER_UNLOCKED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
             "android.intent.action.QUICKBOOT_POWERON"
         )
     }

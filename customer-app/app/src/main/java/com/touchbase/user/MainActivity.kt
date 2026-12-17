@@ -101,12 +101,18 @@ class MainActivity : ComponentActivity() {
         runCatching { pc.applyBaseLoanSecurity(tokenManager.cachedFrpAccountIds) }
 
         val cachedDue = tokenManager.cachedNextPaymentDue
-        if (cachedDue <= 0L) return false
+        val lockedByDealer = tokenManager.cachedLockedByDealer
+        val isStolen = tokenManager.cachedIsStolen
+        if (cachedDue <= 0L && !lockedByDealer && !isStolen) return false
 
         val trustedTime = runCatching { tokenManager.getTrustedTimeMillis() }.getOrDefault(System.currentTimeMillis())
-        val status = runCatching {
-            DeviceStatus.evaluate(cachedDue, tokenManager.cachedLockedByDealer, trustedTime)
-        }.getOrNull() ?: return false
+        val status = if (lockedByDealer || isStolen) {
+            DeviceStatus.LOCKED
+        } else {
+            runCatching {
+                DeviceStatus.evaluate(cachedDue, false, trustedTime)
+            }.getOrNull() ?: return false
+        }
 
         return if (status == DeviceStatus.LOCKED) {
             SecureLog.w(TAG, "Cached state indicates LOCKED — enforcing lock + pinning on startup")

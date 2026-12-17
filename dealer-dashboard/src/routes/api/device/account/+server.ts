@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb, computeAccountStatus, errorResponse, releaseFields, downPaymentSettled, getDealerSecurityPolicy, getPaystackSecret } from '$lib/api/server';
 import { requeryPendingPayments } from '$lib/paystack-sync';
+import { getActiveEmergencyGrant } from '$lib/api/emergency-release';
 
 /**
  * Device-scoped account endpoint.
@@ -41,7 +42,44 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
      WHERE a.id = ? AND d.imei = ?
   `).bind(accountId, imei).first();
 
-  if (!row) return errorResponse('Device account not found', 404);
+  if (!row) {
+    const grant = await getActiveEmergencyGrant(db, imei, accountId);
+    if (grant && locals.hmacScope === 'device') {
+      const device = await db.prepare('SELECT model FROM devices WHERE imei = ?')
+        .bind(imei).first<{ model: string }>();
+      const now = Date.now();
+      return json({
+        id: accountId,
+        customerName: 'Released Device',
+        nationalId: '',
+        phoneNumber: '',
+        imei,
+        deviceModel: device?.model ?? 'Android Device',
+        planName: 'Released',
+        totalLoanAmount: 0,
+        amountPaid: 0,
+        remainingBalance: 0,
+        dailyRate: 0,
+        nextPaymentDueEpochMillis: now + 365 * 24 * 60 * 60 * 1000,
+        status: 'RELEASED',
+        lockedByDealer: 0,
+        isStolen: false,
+        downPayment: 0,
+        termDays: 0,
+        currencyCode: 'GHS',
+        createdAt: Number(grant.created_at) * 1000,
+        updatedAt: now,
+        agreementText: null,
+        consentAt: null,
+        releaseApproved: true,
+        releaseApprovedAt: Number(grant.created_at) * 1000,
+        releasedAt: null,
+        securityPolicy: { version: 0, frpEnabled: false, frpAccountIds: [] },
+        serverTime: now
+      });
+    }
+    return errorResponse('Device account not found', 404);
+  }
 
   const nextPaymentDue = Number(row.next_payment_due);
   const amountPaid = Number(row.amount_paid);

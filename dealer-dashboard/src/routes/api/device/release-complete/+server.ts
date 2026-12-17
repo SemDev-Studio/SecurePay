@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb, errorResponse, releaseApproved } from '$lib/api/server';
 import { v4 as uuidv4 } from 'uuid';
+import { consumeEmergencyReleaseGrant } from '$lib/api/emergency-release';
+import { logActivity } from '$lib/audit';
 
 export const POST: RequestHandler = async ({ request, platform, locals }) => {
   if (!locals.hmacVerified) return errorResponse('HMAC verification required', 401);
@@ -22,7 +24,24 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
      WHERE a.id = ? AND d.imei = ?
   `).bind(accountId, imei).first();
 
-  if (!row) return errorResponse('Device account not found', 404);
+  if (!row) {
+    const grant = await consumeEmergencyReleaseGrant(db, imei, accountId);
+    if (grant) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      await db.prepare("UPDATE devices SET status = 'released' WHERE imei = ?")
+        .bind(imei).run();
+      await logActivity(db, {
+        actor: { id: grant.created_by || 'device', name: grant.created_by_name || 'Emergency release', role: 'SUPER_ADMIN' },
+        action: 'EMERGENCY_RELEASE_COMPLETED',
+        details: `Emergency release completed via standard release path on device ${imei}`,
+        accountId: grant.account_id || accountId,
+        imei
+      });
+      return json({ ok: true, releasedAt: nowSec * 1000, serverTime: Date.now() });
+    }
+    return errorResponse('Device account not found', 404);
+  }
+
   if (!releaseApproved(row as Record<string, unknown>)) {
     return errorResponse('Release has not been approved for this account', 409);
   }

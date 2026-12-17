@@ -16,21 +16,10 @@ import com.touchbase.user.util.SecureLog
 /**
  * Single source of truth for enforcing an overdue/dealer lock.
  *
- * Why this exists: previously the only lock trigger was HeartbeatWorker doing
- * `context.startActivity()`. Two failure modes came out of that:
- *
- *  1. HeartbeatWorker carries a NetworkType.CONNECTED constraint, so a phone
- *     that stays offline never even evaluates the locally cached deadline.
- *  2. Android 10+ silently blocks activity launches from the background
- *     (Background Activity Launch restrictions). The worker "locked" in the
- *     logs but nothing appeared on screen — the customer only got locked the
- *     next time they opened the app themselves.
- *
- * LockEnforcer fixes both: it is callable from any worker/receiver without a
- * network, it always applies DPM hardening (lockNow + restrictions — these
- * work from any process state), and it raises a high-priority full-screen
- * intent notification, which is the BAL-compliant way (same mechanism alarm
- * clocks use) to surface LockTaskActivity over the keyguard from background.
+ * Works both during Direct Boot (via Device-Protected storage mirror) and after
+ * user unlock. Applies DPM hardening + persistent lock home pinning (eliminating
+ * the force-restart boot window), direct activity launch, and BAL-compliant
+ * full-screen intent notification.
  */
 object LockEnforcer {
 
@@ -51,7 +40,11 @@ object LockEnforcer {
 
         if (!tokenManager.isRegistered) return null
 
+        // Keep DE lock mirror populated whenever CE storage is accessible.
+        tokenManager.syncDeMirrorIfUnlocked()
+
         if (tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) {
+            runCatching { DevicePolicyController(context).releaseRestrictions() }
             cancelLockAlert(context)
             return DeviceStatus.ACTIVE
         }
@@ -66,7 +59,11 @@ object LockEnforcer {
         }
 
         val trustedNow = tokenManager.getTrustedTimeMillis()
-        var status = DeviceStatus.evaluate(due, lockedByDealer, trustedNow)
+        var status = if (lockedByDealer || stolen) {
+            DeviceStatus.LOCKED
+        } else {
+            DeviceStatus.evaluate(due, false, trustedNow)
+        }
         if (stolen) status = DeviceStatus.LOCKED
 
         if (status == DeviceStatus.LOCKED) {
@@ -78,7 +75,8 @@ object LockEnforcer {
                 accountId = tokenManager.accountId
             )
         } else {
-            // A payment caught up before the deadline: drop any stale alert.
+            // A payment caught up before the deadline: drop stale alert and home pinning.
+            runCatching { DevicePolicyController(context).releaseRestrictions() }
             cancelLockAlert(context)
         }
         return status
@@ -86,7 +84,8 @@ object LockEnforcer {
 
     /**
      * Applies every available lock primitive immediately. Safe to call from
-     * any thread/process state; each step is individually failure-tolerant.
+     * any thread/process state (including Direct Boot); each step is
+     * individually failure-tolerant.
      */
     fun enforceNow(
         context: Context,
@@ -97,16 +96,17 @@ object LockEnforcer {
     ) {
         SecureLog.w(TAG, "[$source] Enforcing device lock NOW")
 
-        // 1. DPM hardening + lockNow() — works from background, no activity needed.
+        // 1. DPM hardening + persistent LockHomeActivity pinning + lockNow() —
+        //    works from background and Direct Boot, no activity needed.
         runCatching { DevicePolicyController(context).enforceLock(frpAccountIds) }
             .onFailure { SecureLog.e(TAG, "enforceLock failed", it) }
 
-        if (stolen && !accountId.isNullOrBlank()) {
+        if (stolen && !accountId.isNullOrBlank() && DeviceTokenManager.isUserUnlocked(context)) {
             runCatching { TrackingService.start(context, accountId) }
         }
 
-        // 2. Direct activity start. Works when the app is foreground/recent;
-        //    silently blocked by BAL otherwise — that is fine, step 3 covers it.
+        // 2. Direct activity start. Works when the app is foreground/recent or
+        //    during boot/home transitions; step 3 covers BAL-blocked cases.
         runCatching {
             val direct = Intent(context, LockTaskActivity::class.java).apply {
                 addFlags(

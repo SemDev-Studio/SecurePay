@@ -2,6 +2,8 @@ package com.touchbase.user.data.remote
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import android.os.UserManager
 import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -9,12 +11,16 @@ import com.touchbase.user.data.model.DeviceSecurityPolicy
 
 class DeviceTokenManager private constructor(
     private val prefs: SharedPreferences,
-    private val isEncrypted: Boolean
+    private val dePrefs: SharedPreferences?,
+    private val isEncrypted: Boolean,
+    val isDirectBootMode: Boolean
 ) {
 
     constructor(context: Context) : this(
         prefs = openPrefs(context),
-        isEncrypted = prefsEncryptedOk
+        dePrefs = openDePrefs(context),
+        isEncrypted = prefsEncryptedOk,
+        isDirectBootMode = !isUserUnlocked(context)
     )
 
     private var _accountId: String? = prefs.getString(KEY_ACCOUNT_ID, null)
@@ -38,6 +44,10 @@ class DeviceTokenManager private constructor(
         editor.apply()
         _accountId = accountId
         _imei = imei
+        mirrorToDe {
+            putBoolean(KEY_DE_REGISTERED, true)
+            putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, false)
+        }
     }
 
     fun saveCachedStatus(nextPaymentDue: Long, lockedByDealer: Boolean, releaseApproved: Boolean = false, isStolen: Boolean = false) {
@@ -47,6 +57,13 @@ class DeviceTokenManager private constructor(
             .putBoolean(KEY_CACHED_RELEASE_APPROVED, releaseApproved)
             .putBoolean(KEY_CACHED_IS_STOLEN, isStolen)
             .apply()
+        mirrorToDe {
+            putBoolean(KEY_DE_REGISTERED, isRegistered)
+            putLong(KEY_CACHED_NEXT_DUE, nextPaymentDue)
+            putBoolean(KEY_CACHED_LOCKED_BY_DEALER, lockedByDealer)
+            putBoolean(KEY_CACHED_RELEASE_APPROVED, releaseApproved)
+            putBoolean(KEY_CACHED_IS_STOLEN, isStolen)
+        }
     }
 
     /**
@@ -63,18 +80,28 @@ class DeviceTokenManager private constructor(
         isStolen?.let { editor.putBoolean(KEY_CACHED_IS_STOLEN, it) }
         releaseApproved?.let { editor.putBoolean(KEY_CACHED_RELEASE_APPROVED, it) }
         editor.apply()
+        mirrorToDe {
+            lockedByDealer?.let { putBoolean(KEY_CACHED_LOCKED_BY_DEALER, it) }
+            isStolen?.let { putBoolean(KEY_CACHED_IS_STOLEN, it) }
+            releaseApproved?.let { putBoolean(KEY_CACHED_RELEASE_APPROVED, it) }
+        }
     }
 
     fun saveEmergencyReleaseApproved(approved: Boolean) {
         prefs.edit().putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, approved).apply()
+        mirrorToDe { putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, approved) }
     }
 
     fun saveSecurityPolicy(policy: DeviceSecurityPolicy) {
+        val joined = policy.frpAccountIds.joinToString(",")
         prefs.edit()
             .putLong(KEY_SECURITY_POLICY_VERSION, policy.version)
             .putBoolean(KEY_FRP_ENABLED, policy.frpEnabled)
-            .putString(KEY_FRP_ACCOUNT_IDS, policy.frpAccountIds.joinToString(","))
+            .putString(KEY_FRP_ACCOUNT_IDS, joined)
             .apply()
+        mirrorToDe {
+            putString(KEY_FRP_ACCOUNT_IDS, joined)
+        }
     }
 
     val cachedSecurityPolicy: DeviceSecurityPolicy
@@ -103,6 +130,11 @@ class DeviceTokenManager private constructor(
             .putLong(KEY_LAST_TRUSTED_TIME, trustedNow)
             .putLong(KEY_LAST_WALL_CLOCK, now)
             .apply()
+        mirrorToDe {
+            putLong(KEY_SERVER_TIME_OFFSET, offsetMillis)
+            putLong(KEY_LAST_TRUSTED_TIME, trustedNow)
+            putLong(KEY_LAST_WALL_CLOCK, now)
+        }
     }
 
     val cachedNextPaymentDue: Long get() = prefs.getLong(KEY_CACHED_NEXT_DUE, 0L)
@@ -114,24 +146,11 @@ class DeviceTokenManager private constructor(
 
     /**
      * Returns a server-trusted monotonic time that survives clock tampering.
-     *
-     * After each server sync we save both:
-     *   - lastTrustedTime = server's absolute time at that moment
-     *   - lastWallClock   = System.currentTimeMillis() at that moment
-     *
-     * On subsequent calls we compute:
-     *   elapsed = System.currentTimeMillis() - lastWallClock  (bounded ≥ 0)
-     *   trusted = lastTrustedTime + elapsed
-     *
-     * If the user rolls the clock backward, `elapsed` stays ≥ 0 so `trusted`
-     * never regresses. If they jump forward, it's absorbed into `elapsed`.
-     * A fresh server sync resets both anchors.
      */
     fun getTrustedTimeMillis(): Long {
         val lastTrusted = prefs.getLong(KEY_LAST_TRUSTED_TIME, 0L)
         val lastWall = prefs.getLong(KEY_LAST_WALL_CLOCK, 0L)
         if (lastTrusted <= 0L || lastWall <= 0L) {
-            // No anchor yet — fall back to simple offset
             return System.currentTimeMillis() + serverTimeOffset
         }
         val now = System.currentTimeMillis()
@@ -141,13 +160,19 @@ class DeviceTokenManager private constructor(
 
     fun clear() {
         prefs.edit().clear().apply()
+        runCatching { dePrefs?.edit()?.clear()?.apply() }
         _accountId = null
         _imei = null
         _apiSecret = null
         _fcmToken = null
     }
 
-    val isRegistered: Boolean get() = !_accountId.isNullOrEmpty()
+    val isRegistered: Boolean
+        get() = if (isDirectBootMode) {
+            prefs.getBoolean(KEY_DE_REGISTERED, false)
+        } else {
+            !_accountId.isNullOrEmpty()
+        }
 
     private var _fcmToken: String? = prefs.getString(KEY_FCM_TOKEN, null)
     val fcmToken: String? get() = _fcmToken
@@ -157,9 +182,42 @@ class DeviceTokenManager private constructor(
         _fcmToken = token
     }
 
+    /**
+     * Syncs existing CE lock state to Device-Protected (DE) storage once the user
+     * is unlocked so devices upgraded from older APKs immediately populate the
+     * Direct Boot mirror before their next reboot.
+     */
+    fun syncDeMirrorIfUnlocked() {
+        if (isDirectBootMode) return
+        mirrorToDe {
+            putBoolean(KEY_DE_REGISTERED, isRegistered)
+            putLong(KEY_CACHED_NEXT_DUE, cachedNextPaymentDue)
+            putBoolean(KEY_CACHED_LOCKED_BY_DEALER, cachedLockedByDealer)
+            putBoolean(KEY_CACHED_RELEASE_APPROVED, cachedReleaseApproved)
+            putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, cachedEmergencyReleaseApproved)
+            putBoolean(KEY_CACHED_IS_STOLEN, cachedIsStolen)
+            putLong(KEY_SERVER_TIME_OFFSET, serverTimeOffset)
+            putLong(KEY_LAST_TRUSTED_TIME, prefs.getLong(KEY_LAST_TRUSTED_TIME, 0L))
+            putLong(KEY_LAST_WALL_CLOCK, prefs.getLong(KEY_LAST_WALL_CLOCK, 0L))
+            putString(KEY_FRP_ACCOUNT_IDS, prefs.getString(KEY_FRP_ACCOUNT_IDS, "") ?: "")
+        }
+    }
+
+    private inline fun mirrorToDe(block: SharedPreferences.Editor.() -> Unit) {
+        if (isDirectBootMode) return
+        val target = dePrefs ?: return
+        runCatching {
+            val editor = target.edit()
+            editor.block()
+            editor.apply()
+        }
+    }
+
     companion object {
         private const val TAG = "DeviceTokenManager"
         private const val PREFS_NAME = "securepay_device_auth"
+        private const val DE_PREFS_NAME = "securepay_de_lock_state"
+        private const val KEY_DE_REGISTERED = "de_is_registered"
         private const val KEY_ACCOUNT_ID = "device_account_id"
         private const val KEY_IMEI = "device_imei"
         private const val KEY_API_SECRET = "device_api_secret"
@@ -176,14 +234,39 @@ class DeviceTokenManager private constructor(
         private const val KEY_FRP_ACCOUNT_IDS = "security_frp_account_ids"
         private const val KEY_FCM_TOKEN = "fcm_token"
 
-        // Set by openPrefs() during the (synchronous) primary constructor call.
         @Volatile private var prefsEncryptedOk: Boolean = false
+
+        fun isUserUnlocked(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true
+            val um = context.applicationContext.getSystemService(Context.USER_SERVICE) as? UserManager
+            return runCatching { um?.isUserUnlocked ?: true }.getOrDefault(true)
+        }
+
+        private fun openDePrefs(context: Context): SharedPreferences? {
+            return runCatching {
+                val appContext = context.applicationContext
+                val deContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    appContext.createDeviceProtectedStorageContext()
+                } else {
+                    appContext
+                }
+                deContext.getSharedPreferences(DE_PREFS_NAME, Context.MODE_PRIVATE)
+            }.getOrNull()
+        }
 
         private fun openPrefs(context: Context): SharedPreferences {
             val appContext = context.applicationContext
-            // Try encrypted prefs first. On a freshly-provisioned device the keystore
-            // may not be ready (no lock screen yet), which can throw — fall back to
-            // plain prefs so the DPC never crashes on first launch.
+            // During Direct Boot (before PIN/swipe unlock after a force-restart),
+            // Credential-Encrypted storage is inaccessible and throws. Use the
+            // Device-Protected lock-state mirror instead so boot lock enforcement
+            // runs immediately at 0ms.
+            if (!isUserUnlocked(appContext)) {
+                prefsEncryptedOk = false
+                return openDePrefs(appContext)
+                    ?: appContext.createDeviceProtectedStorageContext()
+                        .getSharedPreferences(DE_PREFS_NAME, Context.MODE_PRIVATE)
+            }
+
             return runCatching {
                 val masterKey = MasterKey.Builder(appContext)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -200,17 +283,30 @@ class DeviceTokenManager private constructor(
             }.getOrElse {
                 Log.w(TAG, "EncryptedSharedPreferences unavailable, falling back to plain prefs: ${it.message}")
                 prefsEncryptedOk = false
-                appContext.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
+                runCatching {
+                    appContext.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
+                }.getOrElse {
+                    openDePrefs(appContext)
+                        ?: appContext.createDeviceProtectedStorageContext()
+                            .getSharedPreferences(DE_PREFS_NAME, Context.MODE_PRIVATE)
+                }
             }
         }
 
         /** Public fallback constructor used by SecurePayApplication if construction throws. */
         fun fallback(context: Context): DeviceTokenManager {
             return runCatching { DeviceTokenManager(context) }.getOrElse {
-                Log.e(TAG, "DeviceTokenManager fallback to plain prefs", it)
+                Log.e(TAG, "DeviceTokenManager fallback to DE/plain prefs", it)
                 val appContext = context.applicationContext
-                val plain = appContext.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
-                DeviceTokenManager(plain, isEncrypted = false)
+                val de = openDePrefs(appContext)
+                val unlocked = isUserUnlocked(appContext)
+                val prefs = if (unlocked) {
+                    runCatching { appContext.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE) }
+                        .getOrElse { de!! }
+                } else {
+                    de!!
+                }
+                DeviceTokenManager(prefs, de, isEncrypted = false, isDirectBootMode = !unlocked)
             }
         }
     }

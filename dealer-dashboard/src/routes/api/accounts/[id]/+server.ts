@@ -345,11 +345,18 @@ export const DELETE: RequestHandler = async ({ locals, params, platform }) => {
   const db = getDb({ platform });
   const scope = getAccountScopeFilter(locals.dealer, 'a');
   const row = await db.prepare(`
-    SELECT a.id, a.device_id, a.customer_name, d.imei
+    SELECT a.id, a.device_id, a.customer_name, a.device_hmac_secret, a.fcm_token, d.imei
     FROM accounts a
     JOIN devices d ON d.id = a.device_id
     WHERE a.id = ? AND ${scope.where}
-  `).bind(params.id, ...scope.params).first<{ id: string; device_id: string; customer_name: string; imei: string }>();
+  `).bind(params.id, ...scope.params).first<{
+    id: string;
+    device_id: string;
+    customer_name: string;
+    device_hmac_secret: string | null;
+    fcm_token: string | null;
+    imei: string;
+  }>();
 
   if (!row) return errorResponse('Account not found', 404);
 
@@ -357,10 +364,30 @@ export const DELETE: RequestHandler = async ({ locals, params, platform }) => {
     imei: row.imei,
     accountId: params.id,
     deviceId: row.device_id,
+    deviceHmacSecret: row.device_hmac_secret,
+    fcmToken: row.fcm_token,
     reason: 'Administrator deleted customer account',
     createdBy: locals.dealer.id,
     createdByName: locals.dealer.name
   });
+
+  // Wake the device immediately over FCM so locked phones release right away
+  // instead of waiting for the next periodic heartbeat.
+  const fcmToken = String(row.fcm_token ?? '').trim();
+  if (fcmToken) {
+    const fcmEnv = platform?.env as { FCM_SERVICE_ACCOUNT_EMAIL?: string; FCM_SERVICE_ACCOUNT_PRIVATE_KEY?: string; FCM_PROJECT_ID?: string } | undefined;
+    if (fcmEnv) {
+      sendFcm(
+        fcmToken,
+        {
+          type: 'unlock',
+          accountId: params.id,
+          emergencyRelease: 'true'
+        },
+        fcmEnv
+      ).catch(() => {});
+    }
+  }
 
   // payment_reminders is created by the Aug-2026 migration; tolerate its
   // absence on partially migrated databases instead of failing the delete.

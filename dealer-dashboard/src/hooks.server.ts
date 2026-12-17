@@ -45,7 +45,29 @@ async function lookupDeviceSecret(db: D1Database, accountId: string, imei: strin
      WHERE a.id = ? AND d.imei = ?
   `).bind(accountId, imei).first<{ secret: string | null }>();
   const secret = String(row?.secret ?? '').trim();
-  return secret.length >= 32 ? secret : null;
+  if (secret.length >= 32) return secret;
+
+  // Fallback for recently deleted accounts with an active emergency release grant:
+  // preserves per-device HMAC verification so even legacy APKs can receive an
+  // over-the-air release on their next heartbeat or sync without being bricked.
+  try {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const grantRow = await db.prepare(`
+      SELECT device_hmac_secret AS secret
+        FROM emergency_release_grants
+       WHERE imei = ?
+         AND consumed_at IS NULL
+         AND (expires_at IS NULL OR expires_at > ?)
+         AND (account_id = '' OR account_id = ?)
+       ORDER BY created_at DESC
+       LIMIT 1
+    `).bind(imei, nowSec, accountId).first<{ secret: string | null }>();
+    const grantSecret = String(grantRow?.secret ?? '').trim();
+    if (grantSecret.length >= 32) return grantSecret;
+  } catch {
+    // Table or column may not exist on unmigrated DBs; fall through safely.
+  }
+  return null;
 }
 
 async function checkRateLimit(db: D1Database, key: string, limit: number, window: number): Promise<boolean> {

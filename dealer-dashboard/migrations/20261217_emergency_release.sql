@@ -3,6 +3,8 @@ CREATE TABLE IF NOT EXISTS emergency_release_grants (
   account_id TEXT NOT NULL DEFAULT '',
   imei TEXT NOT NULL,
   device_id TEXT,
+  device_hmac_secret TEXT,
+  fcm_token TEXT,
   reason TEXT NOT NULL DEFAULT '',
   created_by TEXT,
   created_by_name TEXT,

@@ -94,7 +94,7 @@ fun SecurePayApp(
     val state by deviceViewModel.uiState.collectAsState()
     var lastEnforcedLocked by remember { mutableStateOf(false) }
     var releaseInProgress by remember { mutableStateOf(false) }
-    var managementReleased by remember { mutableStateOf(false) }
+    var managementReleased by remember { mutableStateOf(!policyController.isDeviceOwnerApp && !policyController.isAdminActive) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(isRegistered) {
@@ -175,9 +175,10 @@ fun SecurePayApp(
         if (releaseInProgress) return
         releaseInProgress = true
         scope.launch {
-            val completed = runCatching { repository.reportEmergencyReleaseComplete() }.isSuccess
+            val alreadyReleased = !policyController.isDeviceOwnerApp && !policyController.isAdminActive
+            val completed = alreadyReleased || repository.reportEmergencyReleaseComplete().isSuccess
             if (completed) {
-                managementReleased = runCatching { policyController.releaseManagementForPaidLoan() }.getOrDefault(false)
+                managementReleased = runCatching { policyController.releaseManagementForPaidLoan() }.getOrDefault(alreadyReleased)
             }
             releaseInProgress = false
         }

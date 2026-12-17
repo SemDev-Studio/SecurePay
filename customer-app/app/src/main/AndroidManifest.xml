@@ -125,6 +125,7 @@
         <activity
             android:name="com.touchbase.user.ui.lock.LockTaskActivity"
             android:exported="false"
+            android:directBootAware="true"
             android:launchMode="singleTask"
             android:lockTaskMode="if_whitelisted"
             android:screenOrientation="portrait"
@@ -133,6 +134,24 @@
             android:excludeFromRecents="false"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:theme="@style/Theme.TBUser" />
+
+        <!-- Persistent HOME alias enabled ONLY while the device is locked.
+             Pinned via DevicePolicyManager.addPersistentPreferredActivity so
+             even a hardware force-restart (Power + Vol Down) lands directly on
+             LockTaskActivity at 0ms instead of exposing the OEM launcher while
+             BOOT_COMPLETED drains. Disabled immediately on unlock/release. -->
+        <activity-alias
+            android:name="com.touchbase.user.ui.lock.LockHomeActivity"
+            android:targetActivity="com.touchbase.user.ui.lock.LockTaskActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Samsung Knox (especially Android 15/16) is extremely strict.
              This is the most explicit declaration possible. -->
@@ -177,6 +196,10 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
