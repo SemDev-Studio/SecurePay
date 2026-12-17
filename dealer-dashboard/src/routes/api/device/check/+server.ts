@@ -24,6 +24,20 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
   const device = await db.prepare('SELECT id, imei, model, status FROM devices WHERE imei = ?').bind(imei).first();
 
   if (!device) {
+    const orphanGrant = await getActiveEmergencyGrant(db, imei, accountId);
+    if (orphanGrant) {
+      return json({
+        enrolled: false,
+        emergencyRelease: true,
+        device: {
+          id: orphanGrant.device_id ?? '',
+          imei,
+          model: 'Android Device',
+          status: 'released'
+        },
+        serverTime: Date.now()
+      }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     return errorResponse('Device not found', 404);
   }
 

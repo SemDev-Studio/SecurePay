@@ -53,18 +53,19 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
   const db = getDb({ platform });
   const device = await db.prepare('SELECT id, imei, model FROM devices WHERE imei = ?')
     .bind(imei).first<{ id: string; imei: string; model: string }>();
-  if (!device) return errorResponse('Device not found', 404);
 
-  const account = await db.prepare('SELECT id FROM accounts WHERE device_id = ?')
-    .bind(device.id).first<{ id: string }>();
-  if (account) {
-    return errorResponse('This device still has an active account. Use the normal release action instead.', 409);
+  if (device) {
+    const account = await db.prepare('SELECT id FROM accounts WHERE device_id = ?')
+      .bind(device.id).first<{ id: string }>();
+    if (account) {
+      return errorResponse('This device still has an active account. Use the normal release action instead.', 409);
+    }
   }
 
   const grant = await createEmergencyReleaseGrant(db, {
     imei,
     accountId,
-    deviceId: device.id,
+    deviceId: device?.id,
     reason: reason || 'Accidental account deletion',
     createdBy: locals.dealer!.id,
     createdByName: locals.dealer!.name
@@ -73,8 +74,8 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
   await logActivity(db, {
     actor: locals.dealer!,
     action: 'EMERGENCY_RELEASE_GRANTED',
-    details: `Emergency release authorized for ${device.imei} (${device.model}); ${grant.reason}`,
-    imei: device.imei
+    details: `Emergency release authorized for ${imei}${device ? ` (${device.model})` : ' (deleted device)'}; ${grant.reason}`,
+    imei
   });
 
   return json({ success: true, grant: grantPayload(grant as unknown as Record<string, unknown>) });

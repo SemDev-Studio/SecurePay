@@ -29,6 +29,11 @@
   let devicesLoading = false;
   let inventoryError: string | null = null;
   let emergencyGrants: EmergencyReleaseGrantView[] = [];
+  let manualEmergencyImei = '';
+  let manualEmergencyReason = 'Accidental account deletion';
+  let manualEmergencyBusy = false;
+  let manualEmergencyError: string | null = null;
+  let manualEmergencySuccess: string | null = null;
   let frpAccountIdsText = '';
   let securityStatus = 'Loading EFRP policy...';
   let securityError: string | null = null;
@@ -123,6 +128,42 @@
       inventoryError = e instanceof Error ? e.message : 'Failed to authorize emergency release';
     } finally {
       devicesLoading = false;
+    }
+  }
+
+  async function submitManualEmergencyRelease() {
+    manualEmergencyError = null;
+    manualEmergencySuccess = null;
+    const cleanImei = manualEmergencyImei.replace(/\D/g, '');
+    if (!/^\d{15}$/.test(cleanImei)) {
+      manualEmergencyError = 'Enter a valid 15-digit IMEI.';
+      return;
+    }
+    manualEmergencyBusy = true;
+    try {
+      const grant = await grantEmergencyRelease({
+        imei: cleanImei,
+        reason: manualEmergencyReason.trim() || 'Accidental account deletion'
+      });
+      emergencyGrants = [grant, ...emergencyGrants.filter(g => g.imei !== grant.imei)];
+      manualEmergencyImei = '';
+      manualEmergencySuccess = `Emergency release authorized for ${cleanImei}. The locked phone can now unlock and uninstall Touch Base.`;
+    } catch (e) {
+      manualEmergencyError = e instanceof Error ? e.message : 'Failed to authorize emergency release';
+    } finally {
+      manualEmergencyBusy = false;
+    }
+  }
+
+  async function revokeEmergencyByImei(imei: string) {
+    if (!confirm(`Revoke emergency release authorization for ${imei}?`)) return;
+    manualEmergencyError = null;
+    manualEmergencySuccess = null;
+    try {
+      await revokeEmergencyRelease(imei);
+      emergencyGrants = emergencyGrants.filter(g => g.imei !== imei);
+    } catch (e) {
+      manualEmergencyError = e instanceof Error ? e.message : 'Failed to revoke emergency release';
     }
   }
 
@@ -399,6 +440,73 @@
     <div class="mb-4 alert-error" role="alert">{inventoryError}</div>
   {/if}
 
+  {#if canDeleteDevices}
+  <div class="card p-4 sm:p-5">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-amber">Emergency Device Release</p>
+        <p class="mt-1 text-xs text-ink-muted">
+          Recover a locked phone whose customer account (or device record) was accidentally deleted. Enter its 15-digit IMEI below to authorize removal of Touch Base Device Owner management.
+        </p>
+      </div>
+      <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="15"
+          class="input sm:w-52 font-mono text-xs"
+          placeholder="15-digit IMEI"
+          bind:value={manualEmergencyImei}
+          disabled={manualEmergencyBusy}
+        />
+        <input
+          type="text"
+          class="input sm:w-56 text-xs"
+          placeholder="Reason"
+          bind:value={manualEmergencyReason}
+          disabled={manualEmergencyBusy}
+        />
+        <button
+          type="button"
+          class="btn-primary btn-sm whitespace-nowrap"
+          on:click={submitManualEmergencyRelease}
+          disabled={manualEmergencyBusy}
+        >
+          {manualEmergencyBusy ? 'Authorizing…' : 'Authorize Emergency Release'}
+        </button>
+      </div>
+    </div>
+
+    {#if manualEmergencyError}
+      <p class="mt-2 text-xs text-crimson">{manualEmergencyError}</p>
+    {/if}
+    {#if manualEmergencySuccess}
+      <p class="mt-2 text-xs text-emerald">{manualEmergencySuccess}</p>
+    {/if}
+
+    {#if emergencyGrants.length > 0}
+      <div class="mt-3 border-t border-edge pt-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Active emergency releases ({emergencyGrants.length})</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {#each emergencyGrants as grant (grant.id)}
+            <div class="inline-flex items-center gap-2 rounded-lg border border-amber/30 bg-amber/10 px-2.5 py-1 text-xs">
+              <span class="font-mono font-semibold text-ink-primary">{grant.imei}</span>
+              <span class="text-ink-muted">{grant.reason}</span>
+              <button
+                type="button"
+                class="text-crimson hover:underline"
+                on:click={() => revokeEmergencyByImei(grant.imei)}
+              >
+                Revoke
+              </button>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
+  </div>
+  {/if}
+
   <div class="card overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-4 py-3 sm:px-5">
       <div class="min-w-0">
@@ -495,6 +603,13 @@
                       {/if}
                     {:else}
                       <span class="block max-w-[12rem] truncate text-xs text-ink-muted" title="Sold to {device.customerName || 'customer'}">Sold to {device.customerName || 'customer'}</span>
+                      {#if canDeleteDevices && !device.customerName}
+                        {#if emergencyGrantByImei.has(device.imei)}
+                          <button type="button" class="btn-outline btn-sm text-amber hover:bg-amber/10" disabled={devicesLoading} on:click={() => revokeAuthorizedRelease(device)}>Revoke Emergency</button>
+                        {:else}
+                          <button type="button" class="btn-outline btn-sm" disabled={devicesLoading} on:click={() => authorizeEmergencyRelease(device)}>Emergency Release</button>
+                        {/if}
+                      {/if}
                     {/if}
                   </div>
                 </td>
