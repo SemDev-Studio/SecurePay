@@ -381,8 +381,7 @@ export const DELETE: RequestHandler = async ({ locals, params, platform }) => {
         fcmToken,
         {
           type: 'unlock',
-          accountId: params.id,
-          emergencyRelease: 'true'
+          accountId: params.id
         },
         fcmEnv
       ).catch(() => {});
