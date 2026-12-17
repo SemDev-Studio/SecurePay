@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { errorResponse, getDb, getPaystackSecret } from '$lib/api/server';
 import { initializeCharge, generateReference, hasPaystackConfigured } from '$lib/paystack';
 import { getCustomerEmail } from '$lib/paystack/email';
+import { findPaystackTransaction, paymentReferenceForKey } from '$lib/paystack-idempotency';
 
 const MAX_AMOUNT_GHS = 50_000;
 
@@ -67,7 +68,22 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
   if (!normalizedPhone.startsWith('+')) normalizedPhone = '+' + normalizedPhone;
 
   const email = getCustomerEmail(account, normalizedPhone);
-  const reference = generateReference('SPD'); // SPD = SP Device
+  const rawKey = String(request.headers.get('idempotency-key') ?? body.idempotencyKey ?? '').trim().slice(0, 100);
+  const reference = rawKey
+    ? paymentReferenceForKey('SPD', accountId, `${rawKey}:${amountPesewas}:${normalizedPhone}:${mappedProvider}`)
+    : generateReference('SPD');
+  if (rawKey) {
+    const existing = await findPaystackTransaction(db, reference);
+    if (existing) {
+      return json({
+        ok: true,
+        reference,
+        accessCode: existing.access_code,
+        status: existing.status,
+        displayText: 'This payment request was already opened. Approve the prompt on your phone.'
+      });
+    }
+  }
 
   try {
     const result = await initializeCharge({

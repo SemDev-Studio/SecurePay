@@ -32,6 +32,7 @@
   let submitting = false;
   let paymentError = '';
   let paymentReference = '';
+  let paymentIdempotencyKey = '';
   let paymentStep: 'form' | 'waiting' | 'success' | 'failed' = 'form';
   let pollTimer: any = null;
   let pollAttempts = 0;
@@ -64,6 +65,8 @@
     searching = true;
     searchError = '';
     account = null;
+    paymentReference = '';
+    paymentIdempotencyKey = '';
     paymentStep = 'form';
 
     try {
@@ -97,18 +100,23 @@
     if (!account || !amountValid) return;
     paymentError = '';
     submitting = true;
+    paymentIdempotencyKey ||= crypto.randomUUID();
 
     try {
       const res = await fetch('/api/pay/initialize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': paymentIdempotencyKey
+        },
         body: JSON.stringify({
           accountId: account.id,
           amount: Number(amountGhs),
           channel,
           phone,
           provider,
-          email
+          email,
+          idempotencyKey: paymentIdempotencyKey
         })
       });
 

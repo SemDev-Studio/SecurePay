@@ -43,7 +43,10 @@ export type ActivityAction =
   | 'AGENCY_UPDATED'
   | 'AGENCY_DELETED'
   | 'BRANCH_UPDATED'
-  | 'BRANCH_DELETED';
+  | 'BRANCH_DELETED'
+  | 'EMERGENCY_RELEASE_GRANTED'
+  | 'EMERGENCY_RELEASE_REVOKED'
+  | 'EMERGENCY_RELEASE_COMPLETED';
 
 export interface ActivityActor {
   id: string;

@@ -200,6 +200,8 @@ export function ensureDownPaymentSchema(db: D1Database): Promise<void> {
         confirmed_by TEXT REFERENCES dealers(id), confirmed_at INTEGER, note TEXT,
         created_at INTEGER DEFAULT (unixepoch()), updated_at INTEGER DEFAULT (unixepoch())
       )`).run();
+      await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_down_payment_pending_one
+        ON down_payment_submissions(account_id) WHERE status = 'pending'`).run();
       const info = await db.prepare('PRAGMA table_info(accounts)').all();
       const cols = new Set(info.results.map((r: { name?: unknown }) => String(r.name)));
       for (const [c, ddl] of [['down_payment_status','TEXT'],['down_payment_confirmed_by','TEXT'],['down_payment_confirmed_at','INTEGER']] as const) {

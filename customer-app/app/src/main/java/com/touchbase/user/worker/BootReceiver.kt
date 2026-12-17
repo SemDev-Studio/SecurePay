@@ -30,11 +30,11 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
 
-        if (!tokenManager.cachedReleaseApproved) {
+        if (!tokenManager.cachedReleaseApproved && !tokenManager.cachedEmergencyReleaseApproved) {
             policyController.applyBaseLoanSecurity(tokenManager.cachedFrpAccountIds)
         }
 
-        if (tokenManager.cachedReleaseApproved) {
+        if (tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) {
             SecureLog.i(TAG, "Release approved, skipping lock enforcement")
             policyController.releaseManagementForPaidLoan()
             return

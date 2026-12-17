@@ -51,7 +51,7 @@ object LockEnforcer {
 
         if (!tokenManager.isRegistered) return null
 
-        if (tokenManager.cachedReleaseApproved) {
+        if (tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) {
             cancelLockAlert(context)
             return DeviceStatus.ACTIVE
         }

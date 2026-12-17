@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
@@ -55,6 +56,8 @@ data class LockTaskUiState(
     val account: LoanAccount? = null,
     val remaining: RemainingTime = RemainingTime(0L),
     val isSyncing: Boolean = false,
+    val emergencyRelease: Boolean = false,
+    val isEmergencyReleasing: Boolean = false,
     val message: String? = null
 )
 
@@ -63,7 +66,8 @@ fun LockTaskScreen(
     state: LockTaskUiState,
     onOpenInternet: () -> Unit,
     onEmergencyCall: () -> Unit,
-    onSync: () -> Unit
+    onSync: () -> Unit,
+    onEmergencyRelease: () -> Unit
 ) {
     BackHandler(enabled = true) { }
 
@@ -185,6 +189,33 @@ fun LockTaskScreen(
                     Icon(Icons.Filled.Refresh, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text("Sync payment status", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (state.emergencyRelease) {
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onEmergencyRelease,
+                    enabled = !state.isEmergencyReleasing,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF10B981),
+                        contentColor = Color.White,
+                        disabledContainerColor = Color(0xFF10B981).copy(alpha = 0.45f)
+                    )
+                ) {
+                    if (state.isEmergencyReleasing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                        Spacer(Modifier.size(8.dp))
+                        Text("Emergency release", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 

@@ -97,6 +97,7 @@ fun AgentPayWithMoMoDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var reference by remember { mutableStateOf("") }
     var displayText by remember { mutableStateOf("") }
+    val idempotencyKey = remember { java.util.UUID.randomUUID().toString() }
     val otpFocus = remember { FocusRequester() }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -304,7 +305,7 @@ fun AgentPayWithMoMoDialog(
                                 step = MomoStep.PROCESSING
                                 scope.launch {
                                     repository.paystackInitialize(
-                                        account.id, amt, phone, provider.key
+                                        account.id, amt, phone, provider.key, idempotencyKey
                                     ).onSuccess { resp ->
                                         reference = resp.reference
                                         displayText = resp.displayText ?: ""

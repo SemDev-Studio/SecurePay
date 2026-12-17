@@ -6,7 +6,7 @@
   import { customers } from '$lib/stores/customers';
   import { portfolioMetrics } from '$lib/stores/portfolio';
   import { formatCurrency, formatDate } from '$lib/utils/format';
-  import { deleteDevice, getSecurityPolicy, listDevices, updateSecurityPolicy, type InventoryDevice, listProductModels, createProductModel, updateProductModel, deleteProductModel, assignDevice, type ProductModel } from '$lib/api/client';
+  import { deleteDevice, getSecurityPolicy, listDevices, updateSecurityPolicy, type InventoryDevice, listProductModels, createProductModel, updateProductModel, deleteProductModel, assignDevice, type ProductModel, grantEmergencyRelease, listEmergencyReleases, revokeEmergencyRelease, type EmergencyReleaseGrantView } from '$lib/api/client';
   import { openAddDevice, openNewLoan, openProvision } from '$lib/stores/ui';
   import { dealer } from '$lib/stores/auth';
   import { onMount } from 'svelte';
@@ -28,6 +28,7 @@
   let devices: DeviceRow[] = [];
   let devicesLoading = false;
   let inventoryError: string | null = null;
+  let emergencyGrants: EmergencyReleaseGrantView[] = [];
   let frpAccountIdsText = '';
   let securityStatus = 'Loading EFRP policy...';
   let securityError: string | null = null;
@@ -53,6 +54,7 @@
   $: m = $portfolioMetrics;
   $: inStockCount = devices.filter(d => d.status === 'in_stock').length;
   $: assignedCount = devices.filter(d => d.assignedTo).length;
+  $: emergencyGrantByImei = new Map(emergencyGrants.map(g => [g.imei, g]));
 
   function initials(name: string) {
     return (name || '?').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
@@ -63,7 +65,7 @@
     return '#DC2626';
   }
 
-  onMount(() => { Promise.all([loadSecurityPolicy(), loadDevices(), loadProductModels(), loadAgentsIfAdmin()]); });
+  onMount(() => { Promise.all([loadSecurityPolicy(), loadDevices(), loadEmergencyGrants(), loadProductModels(), loadAgentsIfAdmin()]); });
 
   async function loadSecurityPolicy() {
     try {
@@ -98,6 +100,41 @@
       devices = devices.filter(r => r.id !== device.id);
     } catch (e) {
       inventoryError = e instanceof Error ? e.message : 'Failed to delete device';
+    } finally {
+      devicesLoading = false;
+    }
+  }
+
+  async function loadEmergencyGrants() {
+    try { emergencyGrants = await listEmergencyReleases(); }
+    catch { emergencyGrants = []; }
+  }
+
+  async function authorizeEmergencyRelease(device: DeviceRow) {
+    const accountId = prompt('Deleted account ID, if known. Leave blank if unknown.', '')?.trim() || undefined;
+    const reason = prompt('Reason for emergency release.', 'Accidental account deletion')?.trim() || 'Accidental account deletion';
+    if (!confirm(`Authorize emergency release for ${device.imei}? The customer app will show a hidden release option only after it confirms this authorization.`)) return;
+    devicesLoading = true;
+    inventoryError = null;
+    try {
+      const grant = await grantEmergencyRelease({ imei: device.imei, accountId, reason });
+      emergencyGrants = [grant, ...emergencyGrants.filter(g => g.imei !== grant.imei)];
+    } catch (e) {
+      inventoryError = e instanceof Error ? e.message : 'Failed to authorize emergency release';
+    } finally {
+      devicesLoading = false;
+    }
+  }
+
+  async function revokeAuthorizedRelease(device: DeviceRow) {
+    if (!confirm(`Revoke emergency release authorization for ${device.imei}?`)) return;
+    devicesLoading = true;
+    inventoryError = null;
+    try {
+      await revokeEmergencyRelease(device.imei);
+      emergencyGrants = emergencyGrants.filter(g => g.imei !== device.imei);
+    } catch (e) {
+      inventoryError = e instanceof Error ? e.message : 'Failed to revoke emergency release';
     } finally {
       devicesLoading = false;
     }
@@ -449,6 +486,11 @@
                       <button type="button" class="btn-primary btn-sm" on:click={() => openNewLoan({ imei: device.imei, deviceModel: device.model })}>Enroll</button>
                       <button type="button" class="btn-outline btn-sm" on:click={() => openProvision(device.imei)}>Provision</button>
                       {#if canDeleteDevices}
+                        {#if emergencyGrantByImei.has(device.imei)}
+                          <button type="button" class="btn-outline btn-sm text-amber hover:bg-amber/10" disabled={devicesLoading} on:click={() => revokeAuthorizedRelease(device)}>Revoke Emergency</button>
+                        {:else}
+                          <button type="button" class="btn-outline btn-sm" disabled={devicesLoading} on:click={() => authorizeEmergencyRelease(device)}>Emergency Release</button>
+                        {/if}
                         <button type="button" class="btn-outline btn-sm text-crimson hover:bg-crimson/10" disabled={devicesLoading} on:click={() => removeDevice(device)}>Delete</button>
                       {/if}
                     {:else}
@@ -485,9 +527,16 @@
             {/if}
           </p>
           {#if device.status === 'in_stock'}
-            <div class="mt-auto flex gap-2 pt-3">
+            <div class="mt-auto flex flex-wrap gap-2 pt-3">
               <button type="button" class="btn-primary btn-sm flex-1" on:click={() => openNewLoan({ imei: device.imei, deviceModel: device.model })}>Enroll</button>
               <button type="button" class="btn-outline btn-sm" on:click={() => openProvision(device.imei)}>Provision</button>
+              {#if canDeleteDevices}
+                {#if emergencyGrantByImei.has(device.imei)}
+                  <button type="button" class="btn-outline btn-sm text-amber hover:bg-amber/10" disabled={devicesLoading} on:click={() => revokeAuthorizedRelease(device)}>Revoke Emergency</button>
+                {:else}
+                  <button type="button" class="btn-outline btn-sm" disabled={devicesLoading} on:click={() => authorizeEmergencyRelease(device)}>Emergency Release</button>
+                {/if}
+              {/if}
             </div>
           {:else if device.customerName}
             <p class="mt-3 truncate text-xs text-ink-secondary" title={device.customerName}>Sold to <span class="font-medium text-ink-primary">{device.customerName}</span></p>

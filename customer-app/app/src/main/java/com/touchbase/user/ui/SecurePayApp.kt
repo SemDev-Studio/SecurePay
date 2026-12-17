@@ -31,6 +31,7 @@ import com.touchbase.user.ui.more.MoreScreen
 import com.touchbase.user.ui.more.HelpScreen
 import com.touchbase.user.ui.update.UpdateScreen
 import com.touchbase.user.ui.release.ReleaseApprovedScreen
+import com.touchbase.user.ui.release.EmergencyReleaseScreen
 import com.touchbase.user.ui.account.AccountScreen
 import com.touchbase.user.ui.provisioning.LockProScreen
 import com.touchbase.user.ui.kiosk.KioskManager
@@ -170,18 +171,30 @@ fun SecurePayApp(
         }
     }
 
+    fun runEmergencyRelease() {
+        if (releaseInProgress) return
+        releaseInProgress = true
+        scope.launch {
+            val completed = runCatching { repository.reportEmergencyReleaseComplete() }.isSuccess
+            if (completed) {
+                managementReleased = runCatching { policyController.releaseManagementForPaidLoan() }.getOrDefault(false)
+            }
+            releaseInProgress = false
+        }
+    }
+
     var securityReport by remember { mutableStateOf<SecurityChecker.SecurityReport?>(null) }
 
     LaunchedEffect(Unit) {
         val report = SecurityChecker.runAllChecks(context)
         securityReport = report
-        if (report.shouldLock) {
+        if (report.shouldLock && !state.emergencyRelease) {
             policyController.enforceLock(state.account?.securityPolicy?.frpAccountIds.orEmpty())
         }
     }
 
-    LaunchedEffect(state.account?.securityPolicy, state.releaseApproved, isRegistered) {
-        if (isRegistered && !state.releaseApproved) {
+    LaunchedEffect(state.account?.securityPolicy, state.releaseApproved, state.emergencyRelease, isRegistered) {
+        if (isRegistered && !state.releaseApproved && !state.emergencyRelease) {
             policyController.applyBaseLoanSecurity(state.account?.securityPolicy?.frpAccountIds.orEmpty())
         }
     }
@@ -192,9 +205,9 @@ fun SecurePayApp(
         }
     }
 
-    LaunchedEffect(isRegistered, state.account?.id, state.account?.isStolen, state.releaseApproved) {
+    LaunchedEffect(isRegistered, state.account?.id, state.account?.isStolen, state.releaseApproved, state.emergencyRelease) {
         val account = state.account ?: return@LaunchedEffect
-        if (!isRegistered || state.releaseApproved) {
+        if (!isRegistered || state.releaseApproved || state.emergencyRelease) {
             TrackingService.stop(context)
             return@LaunchedEffect
         }
@@ -205,8 +218,8 @@ fun SecurePayApp(
         }
     }
 
-    LaunchedEffect(state.isLocked, state.releaseApproved) {
-        if (state.releaseApproved) return@LaunchedEffect
+    LaunchedEffect(state.isLocked, state.releaseApproved, state.emergencyRelease) {
+        if (state.releaseApproved || state.emergencyRelease) return@LaunchedEffect
         val nowLocked = state.isLocked
         if (nowLocked != lastEnforcedLocked) {
             if (nowLocked) {
@@ -217,6 +230,17 @@ fun SecurePayApp(
             }
             lastEnforcedLocked = nowLocked
         }
+    }
+
+    if (state.emergencyRelease && !state.releaseApproved) {
+        EmergencyReleaseScreen(
+            account = state.account,
+            isReleasing = releaseInProgress,
+            managementReleased = managementReleased,
+            onRelease = ::runEmergencyRelease,
+            onUninstall = ::removeThisApp
+        )
+        return
     }
 
     if (state.releaseApproved) {

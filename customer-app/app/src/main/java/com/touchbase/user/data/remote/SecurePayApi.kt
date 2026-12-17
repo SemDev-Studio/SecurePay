@@ -16,6 +16,7 @@ import com.touchbase.user.data.model.SubmitOtpResponse
 import com.touchbase.user.data.model.VerifyPaystackResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -57,6 +58,9 @@ interface SecurePayApi {
     @POST("device/release-complete")
     suspend fun releaseComplete(@Body body: Map<String, @JvmSuppressWildcards String>): ReleaseCompleteResponse
 
+    @POST("device/emergency-release")
+    suspend fun emergencyRelease(@Body body: Map<String, @JvmSuppressWildcards String>): ReleaseCompleteResponse
+
     @POST("device/fcm-token")
     suspend fun uploadFcmToken(@Body body: Map<String, @JvmSuppressWildcards String>): retrofit2.Response<Unit>
 
@@ -77,7 +81,10 @@ interface SecurePayApi {
 
     // Paystack mobile-money (customer-initiated from the provisioned device).
     @POST("device/paystack/initialize")
-    suspend fun paystackInitialize(@Body body: InitializePaystackRequest): InitializePaystackResponse
+    suspend fun paystackInitialize(
+        @Body body: InitializePaystackRequest,
+        @Header("Idempotency-Key") idempotencyKey: String? = null
+    ): InitializePaystackResponse
 
     @POST("device/paystack/otp")
     suspend fun paystackSubmitOtp(@Body body: SubmitOtpRequest): SubmitOtpResponse

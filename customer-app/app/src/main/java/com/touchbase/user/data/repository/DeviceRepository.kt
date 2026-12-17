@@ -33,6 +33,9 @@ class DeviceRepository(
     private val _isRegistered = MutableStateFlow(tokenManager.isRegistered)
     val isRegistered: StateFlow<Boolean> = _isRegistered.asStateFlow()
 
+    private val _emergencyRelease = MutableStateFlow(tokenManager.cachedEmergencyReleaseApproved)
+    val emergencyRelease: StateFlow<Boolean> = _emergencyRelease.asStateFlow()
+
     private val _payments = MutableStateFlow<List<PaymentEntry>>(emptyList())
     val payments: StateFlow<List<PaymentEntry>> = _payments.asStateFlow()
 
@@ -45,6 +48,7 @@ class DeviceRepository(
     val cachedNextPaymentDue: Long get() = tokenManager.cachedNextPaymentDue
     val cachedLockedByDealer: Boolean get() = tokenManager.cachedLockedByDealer
     val cachedReleaseApproved: Boolean get() = tokenManager.cachedReleaseApproved
+    val cachedEmergencyReleaseApproved: Boolean get() = tokenManager.cachedEmergencyReleaseApproved
 
     val trustedTime: Long
         get() = tokenManager.getTrustedTimeMillis()
@@ -192,6 +196,7 @@ class DeviceRepository(
             _error.value = null
         } catch (e: Exception) {
             SecureLog.e(TAG, "refresh failed", e)
+            runCatching { checkEmergencyRelease() }
             _error.value = e.message ?: "Failed to refresh account"
         } finally {
             _isLoading.value = false
@@ -227,10 +232,47 @@ class DeviceRepository(
             Result.success(_account.value)
         } catch (e: Exception) {
             SecureLog.e(TAG, "heartbeat failed", e)
+            val emergency = checkEmergencyRelease().getOrDefault(false)
+            if (emergency) Result.success(_account.value) else Result.failure(e)
+        }
+    }
+
+    suspend fun checkEmergencyRelease(): Result<Boolean> = withContext(Dispatchers.IO) {
+        val accountId = tokenManager.accountId ?: return@withContext Result.failure(IllegalStateException("Not registered"))
+        val imei = tokenManager.imei ?: return@withContext Result.failure(IllegalStateException("No IMEI"))
+        try {
+            val globalApi = com.touchbase.user.data.remote.ApiModule.provideApi(BuildConfig.HMAC_SECRET, imei)
+            val requestTime = System.currentTimeMillis()
+            val response = globalApi.deviceCheck(imei, accountId)
+            updateServerTimeOffset(requestTime, response.serverTime)
+            val approved = !response.enrolled && response.emergencyRelease
+            if (approved) {
+                tokenManager.saveEmergencyReleaseApproved(true)
+                _emergencyRelease.value = true
+            }
+            Result.success(approved)
+        } catch (e: Exception) {
+            SecureLog.e(TAG, "emergency release check failed", e)
             Result.failure(e)
         }
     }
 
+    suspend fun reportEmergencyReleaseComplete(): Result<Unit> = withContext(Dispatchers.IO) {
+        val accountId = tokenManager.accountId ?: return@withContext Result.failure(IllegalStateException("Not registered"))
+        val imei = tokenManager.imei ?: return@withContext Result.failure(IllegalStateException("No IMEI"))
+        try {
+            val globalApi = com.touchbase.user.data.remote.ApiModule.provideApi(BuildConfig.HMAC_SECRET, imei)
+            val requestTime = System.currentTimeMillis()
+            val response = globalApi.emergencyRelease(mapOf("accountId" to accountId, "imei" to imei))
+            updateServerTimeOffset(requestTime, response.serverTime)
+            tokenManager.saveEmergencyReleaseApproved(false)
+            _emergencyRelease.value = false
+            Result.success(Unit)
+        } catch (e: Exception) {
+            SecureLog.e(TAG, "emergency release completion failed", e)
+            Result.failure(e)
+        }
+    }
 
     suspend fun reportReleaseComplete(): Result<Unit> = withContext(Dispatchers.IO) {
         val accountId = tokenManager.accountId ?: return@withContext Result.failure(IllegalStateException("Not registered"))
@@ -289,7 +331,8 @@ class DeviceRepository(
     suspend fun paystackInitialize(
         amountGhs: Double,
         phone: String,
-        provider: String
+        provider: String,
+        idempotencyKey: String? = null
     ): Result<InitializePaystackResponse> = withContext(Dispatchers.IO) {
         val accountId = tokenManager.accountId ?: return@withContext Result.failure(IllegalStateException("Not registered"))
         val imei = tokenManager.imei ?: return@withContext Result.failure(IllegalStateException("No IMEI"))
@@ -301,8 +344,10 @@ class DeviceRepository(
                     imei = imei,
                     amount = amountGhs,
                     phone = phone,
-                    provider = provider
-                )
+                    provider = provider,
+                    idempotencyKey = idempotencyKey
+                ),
+                idempotencyKey
             )
             Result.success(response)
         } catch (e: Exception) {
@@ -351,6 +396,7 @@ class DeviceRepository(
         tokenManager.clear()
         _account.value = null
         _isRegistered.value = false
+        _emergencyRelease.value = false
         _payments.value = emptyList()
     }
 

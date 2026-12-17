@@ -113,7 +113,10 @@ interface SecurePayApi {
 
     // Paystack mobile money (agent-initiated on behalf of a customer).
     @POST("paystack/initialize")
-    suspend fun paystackInitialize(@Body request: PaystackInitializeRequest): PaystackInitializeResponse
+    suspend fun paystackInitialize(
+        @Body request: PaystackInitializeRequest,
+        @Header("Idempotency-Key") idempotencyKey: String? = null
+    ): PaystackInitializeResponse
 
     @POST("paystack/otp")
     suspend fun paystackSubmitOtp(@Body request: PaystackOtpRequest): PaystackOtpResponse

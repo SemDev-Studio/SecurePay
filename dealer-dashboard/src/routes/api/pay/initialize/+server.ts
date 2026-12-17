@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { errorResponse, getDb, getPaystackSecret } from '$lib/api/server';
 import { initializeCharge, initializeTransaction, generateReference, hasPaystackConfigured } from '$lib/paystack';
 import { getCustomerEmail } from '$lib/paystack/email';
+import { findPaystackTransaction, paymentReferenceForKey } from '$lib/paystack-idempotency';
 
 const MAX_AMOUNT_GHS = 50_000;
 
@@ -42,8 +43,37 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
     return errorResponse(`Amount exceeds remaining balance of GH₵ ${(remaining / 100).toFixed(2)}`, 409);
   }
 
-  const reference = generateReference('SPW'); // SPW = SecurePay Web
+  const rawKey = String(request.headers.get('idempotency-key') ?? body.idempotencyKey ?? '').trim().slice(0, 100);
+  const keyPhone = (() => {
+    let value = phone.replace(/\s+/g, '');
+    if (value.startsWith('0')) value = '+233' + value.slice(1);
+    if (!value.startsWith('+')) value = '+' + value;
+    return value;
+  })();
+  const reference = rawKey
+    ? paymentReferenceForKey('SPW', accountId, `${rawKey}:${amountPesewas}:${keyPhone}:${provider}:${channel}:${customEmail}`)
+    : generateReference('SPW');
   const nowSec = Math.floor(Date.now() / 1000);
+
+  if (rawKey) {
+    const existing = await findPaystackTransaction(db, reference);
+    if (existing) {
+      if (channel === 'card') {
+        return json({
+          mode: 'redirect',
+          reference,
+          authorizationUrl: `${url.origin}/pay/verify?reference=${encodeURIComponent(reference)}`
+        });
+      }
+      return json({
+        mode: 'momo',
+        reference,
+        status: existing.status,
+        displayText: 'This payment request was already opened. Approve the MoMo prompt on your phone.',
+        otpRequired: existing.status === 'send_otp'
+      });
+    }
+  }
 
   if (channel === 'card') {
     const userEmail = customEmail || getCustomerEmail(account, account.phone_number || '0000000000');

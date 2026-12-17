@@ -258,6 +258,42 @@ export async function approveRelease(id: string, allowEarlyRelease = false, note
   });
 }
 
+export interface EmergencyReleaseGrantView {
+  id: string;
+  accountId: string;
+  imei: string;
+  deviceId: string | null;
+  reason: string;
+  createdBy: string | null;
+  createdByName: string | null;
+  createdAt: number;
+  expiresAt: number | null;
+}
+
+export async function listEmergencyReleases(): Promise<EmergencyReleaseGrantView[]> {
+  const result = await request<{ grants: EmergencyReleaseGrantView[] }>('/admin/emergency-release');
+  return result.grants || [];
+}
+
+export async function grantEmergencyRelease(input: {
+  imei: string;
+  accountId?: string;
+  reason?: string;
+}): Promise<EmergencyReleaseGrantView> {
+  const result = await request<{ success: boolean; grant: EmergencyReleaseGrantView }>('/admin/emergency-release', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+  return result.grant;
+}
+
+export async function revokeEmergencyRelease(imei: string): Promise<void> {
+  await request('/admin/emergency-release', {
+    method: 'DELETE',
+    body: JSON.stringify({ imei })
+  });
+}
+
 export async function recordPayment(data: {
   accountId: string;
   amount: number;

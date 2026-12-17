@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Customer, Status } from '$lib/types';
 import { getAccountScopeFilter, canReleaseOrDeleteAccount } from '$lib/auth';
 import { logActivity, normalizeNationalId, NATIONAL_ID_NORM_SQL } from '$lib/audit';
+import { createEmergencyReleaseGrant } from '$lib/api/emergency-release';
 
 /** M-KOPA application extras (references, guarantor, consent, signature). */
 function applicationFields(row: Record<string, unknown>) {
@@ -351,6 +352,15 @@ export const DELETE: RequestHandler = async ({ locals, params, platform }) => {
   `).bind(params.id, ...scope.params).first<{ id: string; device_id: string; customer_name: string; imei: string }>();
 
   if (!row) return errorResponse('Account not found', 404);
+
+  await createEmergencyReleaseGrant(db, {
+    imei: row.imei,
+    accountId: params.id,
+    deviceId: row.device_id,
+    reason: 'Administrator deleted customer account',
+    createdBy: locals.dealer.id,
+    createdByName: locals.dealer.name
+  });
 
   // payment_reminders is created by the Aug-2026 migration; tolerate its
   // absence on partially migrated databases instead of failing the delete.

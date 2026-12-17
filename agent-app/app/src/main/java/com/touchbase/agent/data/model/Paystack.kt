@@ -7,7 +7,8 @@ data class PaystackInitializeRequest(
     val accountId: String,
     val amount: Double,
     val phone: String,
-    val provider: String = "mtn"
+    val provider: String = "mtn",
+    val idempotencyKey: String? = null
 )
 
 @Serializable

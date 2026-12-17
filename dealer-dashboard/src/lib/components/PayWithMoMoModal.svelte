@@ -22,6 +22,7 @@
   let phone = '';
   let provider = 'mtn';
   let reference = '';
+  let idempotencyKey = '';
 
   // otp
   let otp = '';
@@ -33,7 +34,7 @@
   $: amountValid = amountPesewas > 0 && amountPesewas <= remainingBalance;
 
   function reset() {
-    step = 'form'; loading = false; error = ''; otp = ''; reference = ''; statusMessage = '';
+    step = 'form'; loading = false; error = ''; otp = ''; reference = ''; statusMessage = ''; idempotencyKey = '';
   }
 
   function close() {
@@ -55,15 +56,18 @@
 
     loading = true;
     step = 'processing';
+    idempotencyKey ||= crypto.randomUUID();
     try {
       const res = await apiClient('/api/paystack/initialize', {
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
           accountId,
           amount: Number(amountGhs),
           phone,
           provider,
-          channel: 'mobile_money'
+          channel: 'mobile_money',
+          idempotencyKey
         })
       });
       if (!res.ok) {

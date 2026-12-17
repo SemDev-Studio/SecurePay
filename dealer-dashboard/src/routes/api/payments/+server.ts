@@ -54,7 +54,7 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
   // recorder posting the same amount and method for this customer within two
   // minutes is refused unless the caller explicitly confirms it is a second,
   // separate payment.
-  if (!replay && !confirmDuplicate) {
+  if (!replay && !(confirmDuplicate && idempotencyKey)) {
     const twin = await db.prepare(`
       SELECT created_at FROM payments
        WHERE account_id = ? AND amount = ? AND method = ? AND recorded_by = ?

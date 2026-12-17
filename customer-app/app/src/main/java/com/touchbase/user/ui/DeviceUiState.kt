@@ -13,7 +13,8 @@ data class DeviceUiState(
     val isRequestingGrace: Boolean = false,
     val message: String? = null,
     val isOffline: Boolean = false,
-    val releaseApproved: Boolean = account?.releaseApproved == true
+    val releaseApproved: Boolean = account?.releaseApproved == true,
+    val emergencyRelease: Boolean = false
 ) {
-    val isLocked: Boolean get() = status == DeviceStatus.LOCKED && !releaseApproved
+    val isLocked: Boolean get() = status == DeviceStatus.LOCKED && !releaseApproved && !emergencyRelease
 }

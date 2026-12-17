@@ -30,6 +30,7 @@ class DeviceTokenManager private constructor(
         val editor = prefs.edit()
             .putString(KEY_ACCOUNT_ID, accountId)
             .putString(KEY_IMEI, imei)
+            .putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, false)
         if (!apiSecret.isNullOrBlank()) {
             editor.putString(KEY_API_SECRET, apiSecret)
             _apiSecret = apiSecret
@@ -62,6 +63,10 @@ class DeviceTokenManager private constructor(
         isStolen?.let { editor.putBoolean(KEY_CACHED_IS_STOLEN, it) }
         releaseApproved?.let { editor.putBoolean(KEY_CACHED_RELEASE_APPROVED, it) }
         editor.apply()
+    }
+
+    fun saveEmergencyReleaseApproved(approved: Boolean) {
+        prefs.edit().putBoolean(KEY_EMERGENCY_RELEASE_APPROVED, approved).apply()
     }
 
     fun saveSecurityPolicy(policy: DeviceSecurityPolicy) {
@@ -103,6 +108,7 @@ class DeviceTokenManager private constructor(
     val cachedNextPaymentDue: Long get() = prefs.getLong(KEY_CACHED_NEXT_DUE, 0L)
     val cachedLockedByDealer: Boolean get() = prefs.getBoolean(KEY_CACHED_LOCKED_BY_DEALER, false)
     val cachedReleaseApproved: Boolean get() = prefs.getBoolean(KEY_CACHED_RELEASE_APPROVED, false)
+    val cachedEmergencyReleaseApproved: Boolean get() = prefs.getBoolean(KEY_EMERGENCY_RELEASE_APPROVED, false)
     val cachedIsStolen: Boolean get() = prefs.getBoolean(KEY_CACHED_IS_STOLEN, false)
     val serverTimeOffset: Long get() = prefs.getLong(KEY_SERVER_TIME_OFFSET, 0L)
 
@@ -160,6 +166,7 @@ class DeviceTokenManager private constructor(
         private const val KEY_CACHED_NEXT_DUE = "cached_next_payment_due"
         private const val KEY_CACHED_LOCKED_BY_DEALER = "cached_locked_by_dealer"
         private const val KEY_CACHED_RELEASE_APPROVED = "cached_release_approved"
+        private const val KEY_EMERGENCY_RELEASE_APPROVED = "emergency_release_approved"
         private const val KEY_CACHED_IS_STOLEN = "cached_is_stolen"
         private const val KEY_SERVER_TIME_OFFSET = "server_time_offset_millis"
         private const val KEY_LAST_TRUSTED_TIME = "last_trusted_time_millis"

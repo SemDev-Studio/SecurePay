@@ -92,12 +92,18 @@ class HeartbeatWorker(
 
             val frpIds = account?.securityPolicy?.frpAccountIds
                 ?: tokenManager.cachedFrpAccountIds
-            runCatching { com.touchbase.user.admin.DevicePolicyController(applicationContext).applyBaseLoanSecurity(frpIds) }
+            if (!tokenManager.cachedEmergencyReleaseApproved) {
+                runCatching { com.touchbase.user.admin.DevicePolicyController(applicationContext).applyBaseLoanSecurity(frpIds) }
+            }
 
-            if ((account?.releaseApproved == true || tokenManager.cachedReleaseApproved) &&
+            if ((account?.releaseApproved == true || tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) &&
                 status != com.touchbase.user.data.model.DeviceStatus.LOCKED) {
                 SecureLog.i(TAG, "Release approved — removing device management")
-                runCatching { repository?.reportReleaseComplete() }
+                if (tokenManager.cachedEmergencyReleaseApproved) {
+                    runCatching { repository?.reportEmergencyReleaseComplete() }
+                } else {
+                    runCatching { repository?.reportReleaseComplete() }
+                }
                 runCatching { com.touchbase.user.admin.DevicePolicyController(applicationContext).releaseManagementForPaidLoan() }
             }
         }

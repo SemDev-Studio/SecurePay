@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb, errorResponse, ensureDownPaymentSchema } from '$lib/api/server';
+import { ensurePaymentIntegritySchema } from '$lib/payment-integrity';
 import { logActivity } from '$lib/audit';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -13,6 +14,7 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
   if (!['confirm','reject'].includes(action)) return errorResponse('action must be confirm or reject', 400);
   const db = getDb({ platform });
   await ensureDownPaymentSchema(db);
+  await ensurePaymentIntegritySchema(db);
   const sub = await db.prepare(`
     SELECT s.*, a.total_loan_amount, a.amount_paid, a.down_payment, a.down_payment_status,
            a.enrolled_by, a.agency_id, a.branch_id, d.imei, d.model
@@ -48,11 +50,13 @@ export const POST: RequestHandler = async ({ locals, params, request, platform }
       // time must credit the cash once. The payment insert is gated on the
       // submission still being pending, and the balance update on that insert.
       const paymentId = uuidv4();
+      const paymentKey = `downpayment:${params.id}`;
       await db.batch([
-        db.prepare(`INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at)
-                    SELECT ?, ?, ?, 'cash', ?, ?, ?
-                     WHERE EXISTS (SELECT 1 FROM down_payment_submissions WHERE id = ? AND status = 'pending')`)
-          .bind(paymentId, sub.account_id, amount, `Down payment confirmed (${sub.imei})`, locals.dealer.id, now, params.id),
+        db.prepare(`INSERT INTO payments (id, account_id, amount, method, reference, recorded_by, created_at, idempotency_key)
+                    SELECT ?1, ?2, ?3, 'cash', ?4, ?5, ?6, ?7
+                     WHERE EXISTS (SELECT 1 FROM down_payment_submissions WHERE id = ?8 AND status = 'pending')
+                       AND NOT EXISTS (SELECT 1 FROM payments WHERE idempotency_key = ?7)`)
+          .bind(paymentId, sub.account_id, amount, `Down payment confirmed (${sub.imei})`, locals.dealer.id, now, paymentKey, params.id),
         db.prepare(`UPDATE accounts SET amount_paid = amount_paid + ?, down_payment_status='confirmed', down_payment_confirmed_by=?, down_payment_confirmed_at=?, updated_at=?
                      WHERE id=? AND EXISTS (SELECT 1 FROM payments WHERE id = ?)`)
           .bind(amount, locals.dealer.id, now, now, sub.account_id, paymentId),

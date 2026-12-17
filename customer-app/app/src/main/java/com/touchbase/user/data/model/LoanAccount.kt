@@ -12,6 +12,7 @@ data class CustomerLoginRequest(
 @Serializable
 data class DeviceCheckResponse(
     val enrolled: Boolean = false,
+    val emergencyRelease: Boolean = false,
     val device: DeviceInfo? = null,
     val account: AccountBrief? = null,
     /** Per-device API secret; populated only for device-authenticated responses. */

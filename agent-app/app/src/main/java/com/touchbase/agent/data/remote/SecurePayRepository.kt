@@ -277,12 +277,13 @@ class SecurePayRepository(
 
     // ---- Paystack mobile money --------------------------------------------------
 
-    suspend fun paystackInitialize(accountId: String, amountGhs: Double, phone: String, provider: String): Result<PaystackInitializeResponse> =
+    suspend fun paystackInitialize(accountId: String, amountGhs: Double, phone: String, provider: String, idempotencyKey: String? = null): Result<PaystackInitializeResponse> =
         withContext(Dispatchers.IO) {
             try {
                 Result.success(
                     api.paystackInitialize(
-                        PaystackInitializeRequest(accountId = accountId, amount = amountGhs, phone = phone, provider = provider)
+                        PaystackInitializeRequest(accountId = accountId, amount = amountGhs, phone = phone, provider = provider, idempotencyKey = idempotencyKey),
+                        idempotencyKey
                     )
                 )
             } catch (e: Exception) {

@@ -34,7 +34,7 @@ object LockDeadlineScheduler {
             ?: runCatching { DeviceTokenManager.fallback(context) }.getOrNull()
             ?: return
 
-        if (!tokenManager.isRegistered || tokenManager.cachedReleaseApproved) {
+        if (!tokenManager.isRegistered || tokenManager.cachedReleaseApproved || tokenManager.cachedEmergencyReleaseApproved) {
             cancel(context)
             return
         }

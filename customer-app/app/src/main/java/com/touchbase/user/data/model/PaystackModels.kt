@@ -21,7 +21,8 @@ data class InitializePaystackRequest(
     /** Amount in GHS (e.g. 2.50 for GH₵2.50). The server converts to pesewas. */
     val amount: Double,
     val phone: String,
-    val provider: String
+    val provider: String,
+    val idempotencyKey: String? = null
 )
 
 @Serializable

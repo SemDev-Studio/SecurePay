@@ -82,6 +82,8 @@ class DeviceViewModel(
                 releaseApproved = account.releaseApproved
             )
         }
+    }.combine(repository.emergencyRelease) { state, emergencyRelease ->
+        state.copy(emergencyRelease = emergencyRelease)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

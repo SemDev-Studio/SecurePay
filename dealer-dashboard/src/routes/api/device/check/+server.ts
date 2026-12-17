@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getDb, computeAccountStatus, errorResponse, releaseFields, getDealerSecurityPolicy, generateDeviceApiSecret } from '$lib/api/server';
+import { getActiveEmergencyGrant } from '$lib/api/emergency-release';
 
 export const GET: RequestHandler = async ({ url, platform, locals }) => {
   if (!locals.hmacVerified) {
@@ -30,9 +31,12 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
     ? await db.prepare('SELECT * FROM accounts WHERE device_id = ? AND id = ?').bind(device.id as string, accountId).first()
     : await db.prepare('SELECT * FROM accounts WHERE device_id = ?').bind(device.id as string).first();
 
+  const emergencyGrant = await getActiveEmergencyGrant(db, imei, accountId);
+
   if (!account) {
     return json({
       enrolled: false,
+      emergencyRelease: Boolean(emergencyGrant),
       device: {
         id: device.id,
         imei: device.imei,
@@ -40,7 +44,7 @@ export const GET: RequestHandler = async ({ url, platform, locals }) => {
         status: device.status
       },
       serverTime: Date.now()
-    });
+    }, { headers: { 'Cache-Control': 'no-store' } });
   }
 
   // The app-level bootstrap HMAC is distributed inside the APK and therefore

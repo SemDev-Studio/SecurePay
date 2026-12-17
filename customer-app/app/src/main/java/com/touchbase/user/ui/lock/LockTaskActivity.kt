@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 class LockTaskActivity : ComponentActivity() {
 
     private lateinit var policyController: DevicePolicyController
+    private lateinit var repository: com.touchbase.user.data.repository.DeviceRepository
 
     private val uiState = MutableStateFlow(LockTaskUiState())
     private var isSyncing = false
@@ -38,6 +39,7 @@ class LockTaskActivity : ComponentActivity() {
 
         SecureLog.w(TAG, "LockTaskActivity created — entering pinned lock mode")
         val tokenManager = com.touchbase.user.data.remote.DeviceTokenManager(this)
+        uiState.value = uiState.value.copy(emergencyRelease = tokenManager.cachedEmergencyReleaseApproved)
         if (tokenManager.cachedIsStolen && !tokenManager.accountId.isNullOrBlank()) {
             runCatching { TrackingService.start(this, tokenManager.accountId!!) }
         }
@@ -45,7 +47,7 @@ class LockTaskActivity : ComponentActivity() {
         policyController.enforceLock(tokenManager.cachedFrpAccountIds)
 
         val app = application as SecurePayApplication
-        val repository = app.deviceRepository
+        repository = app.deviceRepository
 
         setContent {
             SecurePayTheme {
@@ -86,6 +88,15 @@ class LockTaskActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(repository) {
+                    repository.emergencyRelease.collectLatest { approved ->
+                        uiState.value = uiState.value.copy(
+                            emergencyRelease = approved,
+                            message = if (approved) "Emergency release authorized. Tap Emergency release to remove management." else uiState.value.message
+                        )
+                    }
+                }
+
                 LockTaskScreen(
                     state = state,
                     onOpenInternet = {
@@ -107,7 +118,12 @@ class LockTaskActivity : ComponentActivity() {
                                         updateRemaining(repository, now)
                                         uiState.value = uiState.value.copy(
                                             isSyncing = false,
-                                            message = "Synced. If you've paid, your device will unlock shortly."
+                                            emergencyRelease = repository.cachedEmergencyReleaseApproved,
+                                            message = if (repository.cachedEmergencyReleaseApproved) {
+                                                "Emergency release authorized. Tap Emergency release to remove management."
+                                            } else {
+                                                "Synced. If you've paid, your device will unlock shortly."
+                                            }
                                         )
                                     }
                                     .onFailure {
@@ -116,7 +132,23 @@ class LockTaskActivity : ComponentActivity() {
                                             message = "Sync failed. Please check your connection and retry."
                                         )
                                     }
-                                isSyncing = false
+                                    isSyncing = false
+                            }
+                        }
+                    },
+                    onEmergencyRelease = {
+                        if (!uiState.value.isEmergencyReleasing) {
+                            uiState.value = uiState.value.copy(isEmergencyReleasing = true, message = "Removing device management…")
+                            lifecycleScope.launch {
+                                val completed = runCatching { repository.reportEmergencyReleaseComplete() }.isSuccess
+                                if (completed) {
+                                    emergencyReleaseAndFinish()
+                                } else {
+                                    uiState.value = uiState.value.copy(
+                                        isEmergencyReleasing = false,
+                                        message = "Emergency release could not be confirmed. Check the connection and retry."
+                                    )
+                                }
                             }
                         }
                     }
@@ -134,6 +166,14 @@ class LockTaskActivity : ComponentActivity() {
         if (due > 0L) {
             uiState.value = uiState.value.copy(remaining = RemainingTime.until(due, now))
         }
+    }
+
+    private fun emergencyReleaseAndFinish() {
+        policyController.releaseRestrictions()
+        runCatching { policyController.releaseManagementForPaidLoan() }
+        policyController.stopLockTask(this)
+        runCatching { startActivity(com.touchbase.user.MainActivity.newLaunchIntent(this)) }
+        finish()
     }
 
     private fun releaseAndFinish() {

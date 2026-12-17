@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
         }
         if (!tokenManager.isRegistered) return false
         if (tokenManager.cachedReleaseApproved) return false
+        if (tokenManager.cachedEmergencyReleaseApproved) return false
 
         runCatching { pc.applyBaseLoanSecurity(tokenManager.cachedFrpAccountIds) }
 
@@ -132,7 +133,7 @@ class MainActivity : ComponentActivity() {
         val isAdminActive = pc?.let { runCatching { it.isAdminActive }.getOrDefault(false) } ?: false
         val isDeviceOwner = pm?.let { runCatching { it.isDeviceOwner }.getOrDefault(false) } ?: false
         val tokenManager = runCatching { DeviceTokenManager(this) }.getOrNull()
-        val allowPostRelease = tokenManager?.cachedReleaseApproved == true
+        val allowPostRelease = tokenManager?.cachedReleaseApproved == true || tokenManager?.cachedEmergencyReleaseApproved == true
 
         // Production financing must run as Device Owner. Android's plain Device
         // Admin role cannot enforce DISALLOW_FACTORY_RESET, FRP, uninstall/app

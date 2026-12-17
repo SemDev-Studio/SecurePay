@@ -81,8 +81,12 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
   const id = uuidv4();
   const now = Math.floor(Date.now() / 1000);
   await db.prepare(
-    "INSERT INTO down_payment_submissions (id, account_id, device_id, agent_id, amount, status, method, reference, submitted_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'pending', 'cash', ?, ?, ?, ?)"
-  ).bind(id, accountId, device.id, locals.dealer.id, amount, reference, now, now, now).run();
+    `INSERT INTO down_payment_submissions (id, account_id, device_id, agent_id, amount, status, method, reference, submitted_at, created_at, updated_at)
+     SELECT ?, ?, ?, ?, ?, 'pending', 'cash', ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM down_payment_submissions WHERE account_id = ? AND status = 'pending')`
+  ).bind(id, accountId, device.id, locals.dealer.id, amount, reference, now, now, now, accountId).run();
+  const inserted = await db.prepare('SELECT 1 AS ok FROM down_payment_submissions WHERE id = ?').bind(id).first();
+  if (!inserted) return errorResponse('A pending submission already exists for this account', 409);
   // Mark account pending if it was unpaid.
   await db.prepare("UPDATE accounts SET down_payment_status = 'pending', updated_at = ? WHERE id = ? AND (down_payment_status IS NULL OR down_payment_status = 'unpaid')").bind(now, accountId).run();
 

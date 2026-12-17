@@ -102,6 +102,7 @@ fun PayWithMoMoScreen(
     var displayText by remember { mutableStateOf("") }
     var verifyResult by remember { mutableStateOf<VerifyPaystackResponse?>(null) }
     var polling by remember { mutableStateOf(false) }
+    val idempotencyKey = remember { java.util.UUID.randomUUID().toString() }
 
     val otpFocus = remember { FocusRequester() }
 
@@ -158,7 +159,7 @@ fun PayWithMoMoScreen(
                         }
                         step = MomoStep.PROCESSING
                         scope.launch {
-                            val result = repository.paystackInitialize(amt, phone, provider.key)
+                            val result = repository.paystackInitialize(amt, phone, provider.key, idempotencyKey)
                             result.onSuccess { resp ->
                                 reference = resp.reference
                                 displayText = resp.displayText

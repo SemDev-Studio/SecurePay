@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { getDb, getPaystackSecret } from '$lib/api/server';
 import { initializeCharge, generateReference, hasPaystackConfigured } from '$lib/paystack';
 import { getCustomerEmail } from '$lib/paystack/email';
+import { findPaystackTransaction, paymentReferenceForKey } from '$lib/paystack-idempotency';
 
 const MAX_AMOUNT_GHS = 50_000;
 
@@ -86,8 +87,25 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
   const provider = phoneToProvider(normalizedPhone);
   const email = getCustomerEmail(account, normalizedPhone);
-  const reference = generateReference('SPO'); // SPO = SP Online
+  const rawKey = String(request.headers.get('idempotency-key') ?? body.idempotencyKey ?? '').trim().slice(0, 100);
+  const reference = rawKey
+    ? paymentReferenceForKey('SPO', account.id, `${rawKey}:${amountPesewas}:${normalizedPhone}:${provider}`)
+    : generateReference('SPO');
   const nowSec = Math.floor(Date.now() / 1000);
+
+  if (rawKey) {
+    const existing = await findPaystackTransaction(db, reference);
+    if (existing) {
+      return json({
+        ok: true,
+        reference,
+        status: existing.status,
+        otp_required: existing.status === 'send_otp' || existing.status === 'otp_sent',
+        message: 'This payment request was already opened. Approve the prompt on your phone.',
+        authorization_url: null
+      });
+    }
+  }
 
   try {
     const result = await initializeCharge({

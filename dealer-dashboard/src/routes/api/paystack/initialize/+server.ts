@@ -4,6 +4,7 @@ import { errorResponse, getDb, getPaystackSecret } from '$lib/api/server';
 import { getAccountScopeFilter } from '$lib/auth';
 import { initializeCharge, generateReference, hasPaystackConfigured } from '$lib/paystack';
 import { getCustomerEmail } from '$lib/paystack/email';
+import { findPaystackTransaction, paymentReferenceForKey } from '$lib/paystack-idempotency';
 
 const MAX_AMOUNT_GHS = 50_000; // safety cap — GH₵ 50,000
 
@@ -61,7 +62,22 @@ export const POST: RequestHandler = async ({ locals, request, platform }) => {
   if (!normalizedPhone.startsWith('+')) normalizedPhone = '+' + normalizedPhone;
 
   const email = getCustomerEmail(account, normalizedPhone);
-  const reference = generateReference('SP');
+  const rawKey = String(request.headers.get('idempotency-key') ?? body.idempotencyKey ?? '').trim().slice(0, 100);
+  const reference = rawKey
+    ? paymentReferenceForKey('SP', accountId, `${rawKey}:${amountPesewas}:${normalizedPhone}:${mappedProvider}:${channel}`)
+    : generateReference('SP');
+  if (rawKey) {
+    const existing = await findPaystackTransaction(db, reference);
+    if (existing) {
+      return json({
+        ok: true,
+        reference,
+        accessCode: existing.access_code,
+        status: existing.status,
+        displayText: 'This payment request was already opened. Approve the prompt on your phone.'
+      });
+    }
+  }
 
   try {
     const result = await initializeCharge({
