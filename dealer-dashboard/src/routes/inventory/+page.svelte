@@ -6,7 +6,7 @@
   import { customers } from '$lib/stores/customers';
   import { portfolioMetrics } from '$lib/stores/portfolio';
   import { formatCurrency, formatDate } from '$lib/utils/format';
-  import { deleteDevice, getSecurityPolicy, listDevices, updateSecurityPolicy, type InventoryDevice, listProductModels, createProductModel, updateProductModel, deleteProductModel, assignDevice, type ProductModel, grantEmergencyRelease, listEmergencyReleases, revokeEmergencyRelease, type EmergencyReleaseGrantView } from '$lib/api/client';
+  import { deleteDevice, getSecurityPolicy, listDevices, updateSecurityPolicy, type InventoryDevice, listProductModels, createProductModel, updateProductModel, deleteProductModel, assignDevice, type ProductModel, grantEmergencyRelease, listEmergencyReleases, revokeEmergencyRelease, pushCustomerUpdate, type EmergencyReleaseGrantView } from '$lib/api/client';
   import { openAddDevice, openNewLoan, openProvision } from '$lib/stores/ui';
   import { dealer } from '$lib/stores/auth';
   import { onMount } from 'svelte';
@@ -34,6 +34,9 @@
   let manualEmergencyBusy = false;
   let manualEmergencyError: string | null = null;
   let manualEmergencySuccess: string | null = null;
+  let pushingUpdate = false;
+  let pushUpdateError: string | null = null;
+  let pushUpdateSuccess: string | null = null;
   let frpAccountIdsText = '';
   let securityStatus = 'Loading EFRP policy...';
   let securityError: string | null = null;
@@ -152,6 +155,20 @@
       manualEmergencyError = e instanceof Error ? e.message : 'Failed to authorize emergency release';
     } finally {
       manualEmergencyBusy = false;
+    }
+  }
+
+  async function triggerCustomerUpdatePush() {
+    pushUpdateError = null;
+    pushUpdateSuccess = null;
+    pushingUpdate = true;
+    try {
+      const res = await pushCustomerUpdate();
+      pushUpdateSuccess = `OTA update v${res.versionName} (${res.versionCode}) pushed to all online customer phones via FCM.`;
+    } catch (e) {
+      pushUpdateError = e instanceof Error ? e.message : 'Failed to push customer app update';
+    } finally {
+      pushingUpdate = false;
     }
   }
 
@@ -482,6 +499,26 @@
     {/if}
     {#if manualEmergencySuccess}
       <p class="mt-2 text-xs text-emerald">{manualEmergencySuccess}</p>
+    {/if}
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-edge pt-3">
+      <p class="text-xs text-ink-muted">
+        Locked phone running an older app build? Broadcast an immediate OTA update over FCM so it downloads the latest customer APK right away.
+      </p>
+      <button
+        type="button"
+        class="btn-outline btn-sm whitespace-nowrap"
+        on:click={triggerCustomerUpdatePush}
+        disabled={pushingUpdate}
+      >
+        {pushingUpdate ? 'Pushing OTA…' : 'Push Customer Update (OTA)'}
+      </button>
+    </div>
+    {#if pushUpdateError}
+      <p class="mt-2 text-xs text-crimson">{pushUpdateError}</p>
+    {/if}
+    {#if pushUpdateSuccess}
+      <p class="mt-2 text-xs text-emerald">{pushUpdateSuccess}</p>
     {/if}
 
     {#if emergencyGrants.length > 0}

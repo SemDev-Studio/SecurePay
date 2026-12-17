@@ -294,6 +294,17 @@ export async function revokeEmergencyRelease(imei: string): Promise<void> {
   });
 }
 
+export async function pushCustomerUpdate(): Promise<{
+  accepted: boolean;
+  topic: string;
+  versionCode: number;
+  versionName: string;
+}> {
+  return request('/admin/push-customer-update', {
+    method: 'POST'
+  });
+}
+
 export async function recordPayment(data: {
   accountId: string;
   amount: number;
