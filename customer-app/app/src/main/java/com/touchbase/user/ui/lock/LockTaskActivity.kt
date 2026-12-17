@@ -105,9 +105,10 @@ class LockTaskActivity : ComponentActivity() {
                     while (true) {
                         if (DeviceTokenManager.isUserUnlocked(this@LockTaskActivity)) {
                             runCatching {
-                                val hb = repository.heartbeat()
+                                val repo = (application as SecurePayApplication).deviceRepository
+                                val hb = repo.heartbeat()
                                 if (hb.isFailure) {
-                                    repository.checkEmergencyRelease()
+                                    repo.checkEmergencyRelease()
                                 }
                             }
                             if (repository.cachedReleaseApproved) {
@@ -169,7 +170,8 @@ class LockTaskActivity : ComponentActivity() {
                             isSyncing = true
                             uiState.value = uiState.value.copy(isSyncing = true, message = "Syncing with server…")
                             lifecycleScope.launch {
-                                val hbResult = repository.heartbeat()
+                                val repo = (application as SecurePayApplication).deviceRepository
+                                val hbResult = repo.heartbeat()
                                 if (hbResult.isSuccess) {
                                     val now = repository.trustedTime
                                     updateRemaining(repository, now)
@@ -184,7 +186,7 @@ class LockTaskActivity : ComponentActivity() {
                                         }
                                     )
                                 } else {
-                                    val emergency = repository.checkEmergencyRelease().getOrDefault(false)
+                                    val emergency = repo.checkEmergencyRelease().getOrDefault(false)
                                     uiState.value = uiState.value.copy(
                                         isSyncing = false,
                                         emergencyRelease = emergency || repository.cachedEmergencyReleaseApproved,
@@ -203,7 +205,7 @@ class LockTaskActivity : ComponentActivity() {
                         if (!uiState.value.isEmergencyReleasing) {
                             uiState.value = uiState.value.copy(isEmergencyReleasing = true, message = "Removing device management…")
                             lifecycleScope.launch {
-                                val completed = repository.reportEmergencyReleaseComplete().isSuccess
+                                val completed = (application as SecurePayApplication).deviceRepository.reportEmergencyReleaseComplete().isSuccess
                                 if (completed) {
                                     emergencyReleaseAndFinish()
                                 } else {

@@ -26,14 +26,27 @@ class SecurePayApplication : Application() {
     @Volatile private var repositoryCache: DeviceRepository? = null
 
     val tokenManager: DeviceTokenManager
-        get() = tokenManagerCache ?: synchronized(this) {
-            tokenManagerCache ?: run {
-                val tm = runCatching { DeviceTokenManager(this) }.getOrElse {
-                    Log.e(TAG, "DeviceTokenManager init failed", it)
-                    DeviceTokenManager.fallback(this)
+        get() {
+            val cached = tokenManagerCache
+            if (cached != null && (!cached.isDirectBootMode || !DeviceTokenManager.isUserUnlocked(this))) {
+                return cached
+            }
+            return synchronized(this) {
+                val current = tokenManagerCache
+                if (current != null && (!current.isDirectBootMode || !DeviceTokenManager.isUserUnlocked(this))) {
+                    current
+                } else {
+                    // Transitioning out of Direct Boot: clear stale DE-only caches
+                    // so CE credentials (accountId, imei, apiSecret) load immediately.
+                    apiCache = null
+                    repositoryCache = null
+                    val tm = runCatching { DeviceTokenManager(this) }.getOrElse {
+                        Log.e(TAG, "DeviceTokenManager init failed", it)
+                        DeviceTokenManager.fallback(this)
+                    }
+                    tokenManagerCache = tm
+                    tm
                 }
-                tokenManagerCache = tm
-                tm
             }
         }
 

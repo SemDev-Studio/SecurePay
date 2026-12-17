@@ -170,7 +170,16 @@ class DevicePolicyController(context: Context) {
             return
         }
         runCatching {
-            val packages = linkedSetOf(appContext.packageName, SETTINGS_PACKAGE)
+            val packages = linkedSetOf(
+                appContext.packageName,
+                SETTINGS_PACKAGE,
+                "com.samsung.android.dialer",
+                "com.samsung.android.incallui",
+                "com.google.android.dialer",
+                "com.android.dialer",
+                "com.android.phone",
+                "com.android.server.telecom"
+            )
             defaultDialerPackage()?.let(packages::add)
             dpm.setLockTaskPackages(admin, packages.toTypedArray())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
