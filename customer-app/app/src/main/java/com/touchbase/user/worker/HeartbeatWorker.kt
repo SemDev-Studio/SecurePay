@@ -85,10 +85,12 @@ class HeartbeatWorker(
             runCatching { TrackingService.stop(applicationContext) }
         }
 
-        // Step 3: Post-sync tasks (only when server reached)
+        // Step 3: Post-sync tasks.
+        // Always queue update check (bootstrap HMAC fallback handles deleted-account devices).
+        runCatching { AppUpdateWorker.runNow(applicationContext) }
+
         if (heartbeatSucceeded) {
             runCatching { syncFcmTokenIfNeeded(tokenManager) }
-            runCatching { AppUpdateWorker.runNow(applicationContext) }
 
             val frpIds = account?.securityPolicy?.frpAccountIds
                 ?: tokenManager.cachedFrpAccountIds

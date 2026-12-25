@@ -4,7 +4,7 @@ import { verifyToken } from '$lib/auth';
 import { verifyHmacSignature, getHmacSecret } from '$lib/hmac';
 
 const DEVICE_PATHS = ['/api/device/check', '/api/device/heartbeat', '/api/device/payments', '/api/device/account', '/api/device/activate', '/api/device/release-complete', '/api/device/emergency-release', '/api/device/app-update', '/api/device/fcm-token', '/api/device/location', '/api/device/provisioned', '/api/device/customer-login', '/api/device/paystack'];
-const GLOBAL_DEVICE_PATHS = ['/api/device/check', '/api/device/activate', '/api/device/emergency-release', '/api/device/app-update', '/api/device/provisioned', '/api/device/customer-login'];
+const GLOBAL_DEVICE_PATHS = ['/api/device/check', '/api/device/heartbeat', '/api/device/activate', '/api/device/emergency-release', '/api/device/app-update', '/api/device/provisioned', '/api/device/customer-login'];
 const GLOBAL_LOG_PATH = '/api/device/logs';
 
 const LOGIN_LIMIT = 10;

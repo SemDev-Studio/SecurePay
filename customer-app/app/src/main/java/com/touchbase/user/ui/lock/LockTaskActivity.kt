@@ -17,6 +17,7 @@ import com.touchbase.user.data.remote.DeviceTokenManager
 import com.touchbase.user.domain.RemainingTime
 import com.touchbase.user.ui.theme.SecurePayTheme
 import com.touchbase.user.util.SecureLog
+import com.touchbase.user.worker.AppUpdateWorker
 import com.touchbase.user.worker.LockEnforcer
 import com.touchbase.user.worker.TrackingService
 import kotlinx.coroutines.delay
@@ -31,6 +32,7 @@ class LockTaskActivity : ComponentActivity() {
 
     private val uiState = MutableStateFlow(LockTaskUiState())
     private var isSyncing = false
+    private var isCheckingUpdate = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -203,7 +205,7 @@ class LockTaskActivity : ComponentActivity() {
                     },
                     onEmergencyRelease = {
                         if (!uiState.value.isEmergencyReleasing) {
-                            uiState.value = uiState.value.copy(isEmergencyReleasing = true, message = "Removing device management…")
+                            uiState.value = uiState.value.copy(isEmergencyReleasing = true, message = "Removing device management...")
                             lifecycleScope.launch {
                                 val completed = (application as SecurePayApplication).deviceRepository.reportEmergencyReleaseComplete().isSuccess
                                 if (completed) {
@@ -214,6 +216,31 @@ class LockTaskActivity : ComponentActivity() {
                                         message = "Emergency release could not be confirmed. Check the connection and retry."
                                     )
                                 }
+                            }
+                        }
+                    },
+                    onCheckForUpdate = {
+                        if (!isCheckingUpdate) {
+                            isCheckingUpdate = true
+                            uiState.value = uiState.value.copy(isCheckingUpdate = true, message = "Checking for app update...")
+                            lifecycleScope.launch {
+                                val repo = (application as SecurePayApplication).deviceRepository
+                                val result = repo.checkForAppUpdate()
+                                val message = result.fold(
+                                    onSuccess = { update ->
+                                        if (!update.available || update.url.isBlank() || update.sha256Base64.isBlank()) {
+                                            "App is up to date."
+                                        } else {
+                                            AppUpdateWorker.runNow(this@LockTaskActivity)
+                                            "Update ${update.versionName ?: "available"} found. Downloading and installing..."
+                                        }
+                                    },
+                                    onFailure = {
+                                        "Update check failed. Check connection and retry."
+                                    }
+                                )
+                                uiState.value = uiState.value.copy(isCheckingUpdate = false, message = message)
+                                isCheckingUpdate = false
                             }
                         }
                     }

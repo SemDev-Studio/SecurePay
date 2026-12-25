@@ -229,7 +229,22 @@ class DevicePolicyController(context: Context) {
 
     /** Opens the platform emergency dialer without granting normal phone access. */
     fun openEmergencyDialer(activity: Activity, number: String = EMERGENCY_NUMBER): Boolean {
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+        val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+        val call = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number"))
+        for (candidate in listOf(dial, call)) {
+            val matches = runCatching { activity.packageManager.queryIntentActivities(candidate, 0) }.getOrDefault(emptyList())
+            for (resolveInfo in matches) {
+                val info = resolveInfo.activityInfo ?: continue
+                val pkg = info.packageName ?: continue
+                val targeted = Intent(candidate).setComponent(ComponentName(pkg, info.name))
+                runCatching { dpm.setLockTaskPackages(admin, arrayOf(activity.packageName, pkg)) }
+                val launched = runCatching { activity.startActivity(targeted); true }.getOrDefault(false)
+                if (launched) return true
+            }
+        }
+        val fallback = runCatching { activity.startActivity(dial); true }.getOrDefault(false)
+        if (fallback) return true
+        val intent = dial
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         return runCatching {
@@ -249,7 +264,7 @@ class DevicePolicyController(context: Context) {
 
     fun hideApp(packageName: String) {
         if (!isDeviceOwner) {
-            SecureLog.i(TAG, "hideApp requires device owner — skipping")
+            SecureLog.i(TAG, "hideApp requires device owner â€” skipping")
             return
         }
         runCatching { dpm.setApplicationHidden(admin, packageName, true) }
@@ -304,7 +319,7 @@ class DevicePolicyController(context: Context) {
 
     private fun disableUsbDebugging() {
         if (!isDeviceOwner) {
-            SecureLog.i(TAG, "Not device owner — skipping ADB lockdown (admin-only mode).")
+            SecureLog.i(TAG, "Not device owner â€” skipping ADB lockdown (admin-only mode).")
             return
         }
         runCatching {
@@ -329,7 +344,7 @@ class DevicePolicyController(context: Context) {
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
             dpm.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
             // Allow customers to add Google accounts and uninstall/update apps
-            // (WhatsApp, TikTok, etc.) — required for the Ghana market per client.
+            // (WhatsApp, TikTok, etc.) â€” required for the Ghana market per client.
             // DISALLOW_APPS_CONTROL and DISALLOW_MODIFY_ACCOUNTS intentionally
             // NOT set. DISALLOW_CONFIG_CREDENTIALS is set: sign-in to personal
             // Google accounts is handled through the dedicated dealer-assisted

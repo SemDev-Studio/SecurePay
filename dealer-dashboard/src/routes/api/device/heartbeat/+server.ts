@@ -7,7 +7,7 @@ import { getActiveEmergencyGrant } from '$lib/api/emergency-release';
 
 /**
  * Customer trigger: "payment reminder". The managed app calls this endpoint
- * regularly — when the account is due within 24h (or already past due) we
+ * regularly â€” when the account is due within 24h (or already past due) we
  * push one reminder per account per day (UTC) via FCM.
  */
 async function maybeSendPaymentReminder(db: ReturnType<typeof getDb>, platform: App.Platform | null | undefined, account: Record<string, unknown>, accountId: string, now: number): Promise<void> {
@@ -75,7 +75,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 
   if (!account) {
     const grant = await getActiveEmergencyGrant(db, imei, accountId);
-    if (grant && locals.hmacScope === 'device') {
+    if (grant) {
       const now = Date.now();
       return json({
         enrolled: true,
@@ -120,7 +120,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
 
   // Self-heal: if the customer paid (MoMo prompt approved after a session closed,
   // or the webhook never fired), the heartbeat requeries Paystack and credits the
-  // account before returning status — no manual dashboard sync needed.
+  // account before returning status â€” no manual dashboard sync needed.
   let credited = 0;
   try {
     const psSecret = getPaystackSecret({ platform });

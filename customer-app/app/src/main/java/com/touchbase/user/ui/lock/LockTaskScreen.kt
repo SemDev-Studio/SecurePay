@@ -1,8 +1,9 @@
-package com.touchbase.user.ui.lock
+﻿package com.touchbase.user.ui.lock
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,6 +58,7 @@ data class LockTaskUiState(
     val account: LoanAccount? = null,
     val remaining: RemainingTime = RemainingTime(0L),
     val isSyncing: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
     val emergencyRelease: Boolean = false,
     val isEmergencyReleasing: Boolean = false,
     val message: String? = null
@@ -67,7 +70,8 @@ fun LockTaskScreen(
     onOpenInternet: () -> Unit,
     onEmergencyCall: () -> Unit,
     onSync: () -> Unit,
-    onEmergencyRelease: () -> Unit
+    onEmergencyRelease: () -> Unit,
+    onCheckForUpdate: () -> Unit
 ) {
     BackHandler(enabled = true) { }
 
@@ -171,25 +175,17 @@ fun LockTaskScreen(
             Button(
                 onClick = onSync,
                 enabled = !state.isSyncing,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LockDanger,
-                    contentColor = Color.White,
-                    disabledContainerColor = LockDanger.copy(alpha = 0.45f)
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF111827))
             ) {
                 if (state.isSyncing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF111827))
                 } else {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                    Text("Sync payment status", fontWeight = FontWeight.Bold)
                 }
+                Spacer(Modifier.size(8.dp))
+                Text(if (state.isSyncing) "Syncing�?�" else "Sync payment status", fontWeight = FontWeight.Bold)
             }
 
             if (state.emergencyRelease) {
@@ -197,33 +193,37 @@ fun LockTaskScreen(
                 Button(
                     onClick = onEmergencyRelease,
                     enabled = !state.isEmergencyReleasing,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF10B981),
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF10B981).copy(alpha = 0.45f)
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1F9D63), contentColor = Color.White)
                 ) {
                     if (state.isEmergencyReleasing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
                     } else {
                         Icon(Icons.Filled.CheckCircle, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Emergency release", fontWeight = FontWeight.Bold)
                     }
+                    Spacer(Modifier.size(8.dp))
+                    Text(if (state.isEmergencyReleasing) "Removing management�?�" else "Emergency release", fontWeight = FontWeight.Bold)
                 }
             }
 
             state.message?.let {
-                Spacer(Modifier.height(14.dp))
-                Text(it, color = LockMuted, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Text(it, color = LockMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
         }
+
+        Icon(
+            imageVector = Icons.Filled.Settings,
+            contentDescription = "Check for update",
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(16.dp)
+                .size(23.dp)
+                .clickable(enabled = !state.isCheckingUpdate) { onCheckForUpdate() },
+            tint = LockMuted
+        )
     }
 }
 
@@ -232,9 +232,9 @@ private fun LockedAccountSummary(account: LoanAccount) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(LockSurface, RoundedCornerShape(20.dp))
+            .background(LockSurface, RoundedCornerShape(22.dp))
             .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SummaryRow("Account holder", account.customerName)
         SummaryRow("Device", account.deviceModel)
@@ -247,14 +247,13 @@ private fun LockedAccountSummary(account: LoanAccount) {
 private fun SummaryRow(label: String, value: String, valueColor: Color = LockText) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, color = LockMuted, style = MaterialTheme.typography.labelMedium)
+        Text(label, color = LockMuted, style = MaterialTheme.typography.bodySmall)
         Text(
             value,
             color = valueColor,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
             modifier = Modifier.padding(start = 16.dp)

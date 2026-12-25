@@ -1,4 +1,4 @@
-package com.touchbase.user.worker
+﻿package com.touchbase.user.worker
 
 import android.content.Context
 import androidx.work.Constraints
@@ -10,6 +10,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.touchbase.user.BuildConfig
 import com.touchbase.user.data.remote.ApiModule
 import com.touchbase.user.data.remote.DeviceTokenManager
 import com.touchbase.user.data.remote.DeviceAuthRecovery
@@ -29,15 +30,15 @@ class AppUpdateWorker(
         return try {
             val recoveredSecret = tokenManager.apiSecret
                 ?: DeviceAuthRecovery.ensureDeviceApiSecret(applicationContext, tokenManager)
-                ?: run {
-                    SecureLog.w(TAG, "Skipping update check: no per-device API secret available")
-                    return Result.retry()
-                }
+            val useBootstrap = recoveredSecret.isNullOrBlank()
+            val signingSecret = recoveredSecret ?: BuildConfig.HMAC_SECRET
+            val signerId = if (useBootstrap) tokenManager.imei.orEmpty() else (tokenManager.accountId ?: tokenManager.imei.orEmpty())
+            if (signingSecret.isBlank() || signerId.isBlank()) {
+                SecureLog.w(TAG, "Skipping update check: no signing identity available")
+                return Result.retry()
+            }
             val repository = DeviceRepository(
-                ApiModule.provideApi(
-                    recoveredSecret,
-                    tokenManager.accountId ?: tokenManager.imei.orEmpty()
-                ),
+                ApiModule.provideApi(signingSecret, signerId),
                 tokenManager
             )
             val update = repository.checkForAppUpdate().getOrNull() ?: return Result.retry()
