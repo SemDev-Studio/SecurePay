@@ -13,6 +13,9 @@ import android.os.Build
 import android.os.StatFs
 import com.touchbase.user.admin.SecurePayDeviceAdminReceiver
 import com.touchbase.user.util.SecureLog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -34,12 +37,20 @@ object AppUpdateInstaller {
         .callTimeout(2, TimeUnit.MINUTES)
         .build()
 
+    private val _status = MutableStateFlow<String?>(null)
+    val status: StateFlow<String?> = _status.asStateFlow()
+
+    fun setStatus(message: String?) {
+        _status.value = message
+    }
+
     suspend fun downloadVerifyAndInstall(
         context: Context,
         apkUrl: String,
         expectedSha256Base64: String,
         expectedSignatureChecksumBase64: String? = null
     ): Boolean = withContext(Dispatchers.IO) {
+        _status.value = "Downloading and verifying update..."
         try {
             require(apkUrl.startsWith("https://")) { "Update APK URL must be HTTPS" }
             require(expectedSha256Base64.matches(Regex("^[A-Za-z0-9_-]{43}$"))) { "Invalid update checksum" }
@@ -105,6 +116,7 @@ object AppUpdateInstaller {
                     }
                 }
                 val sessionId = installer.createSession(params)
+                _status.value = "Installing update..."
                 var error: Throwable? = null
                 installer.openSession(sessionId).use { session ->
                     session.openWrite("base.apk", 0, tempFile.length()).use { output ->
@@ -138,6 +150,7 @@ object AppUpdateInstaller {
             }
         } catch (e: Exception) {
             SecureLog.e(TAG, "Self-update failed", e)
+            _status.value = "Update failed: ${e.message ?: "unknown error"}"
             false
         }
     }

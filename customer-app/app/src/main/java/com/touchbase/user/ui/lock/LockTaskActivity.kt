@@ -157,6 +157,12 @@ class LockTaskActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(Unit) {
+                    com.touchbase.user.worker.AppUpdateInstaller.status.collectLatest { status ->
+                        uiState.value = uiState.value.copy(updateStatus = status)
+                    }
+                }
+
                 LockTaskScreen(
                     state = state,
                     onOpenInternet = {
@@ -229,10 +235,13 @@ class LockTaskActivity : ComponentActivity() {
                                 val message = result.fold(
                                     onSuccess = { update ->
                                         if (!update.available || update.url.isBlank() || update.sha256Base64.isBlank()) {
+                                            uiState.value = uiState.value.copy(pendingUpdate = null)
                                             "App is up to date."
                                         } else {
-                                            AppUpdateWorker.runNow(this@LockTaskActivity)
-                                            "Update ${update.versionName ?: "available"} found. Downloading and installing..."
+                                            uiState.value = uiState.value.copy(
+                                                pendingUpdate = update.versionName ?: "available"
+                                            )
+                                            "Update ${update.versionName ?: "available"} found."
                                         }
                                     },
                                     onFailure = {
@@ -243,6 +252,13 @@ class LockTaskActivity : ComponentActivity() {
                                 isCheckingUpdate = false
                             }
                         }
+                    },
+                    onInstallUpdate = {
+                        uiState.value = uiState.value.copy(pendingUpdate = null)
+                        AppUpdateWorker.runNow(this@LockTaskActivity)
+                    },
+                    onDismissUpdate = {
+                        uiState.value = uiState.value.copy(pendingUpdate = null)
                     }
                 )
             }

@@ -170,19 +170,7 @@ class DevicePolicyController(context: Context) {
             return
         }
         runCatching {
-            val packages = linkedSetOf(
-                appContext.packageName,
-                SETTINGS_PACKAGE,
-                "com.samsung.android.dialer",
-                "com.samsung.android.emergency",
-                "com.samsung.android.incallui",
-                "com.google.android.dialer",
-                "com.android.dialer",
-                "com.android.emergency",
-                "com.android.phone",
-                "com.android.server.telecom"
-            )
-            defaultDialerPackage()?.let(packages::add)
+            val packages = baseLockTaskPackages()
             dpm.setLockTaskPackages(admin, packages.toTypedArray())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 var features = DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO
@@ -206,6 +194,35 @@ class DevicePolicyController(context: Context) {
         runCatching { activity.stopLockTask() }
             .onFailure { SecureLog.w(TAG, "stopLockTask failed: ${it.message}") }
         activity.finish()
+    }
+
+    private fun baseLockTaskPackages(): LinkedHashSet<String> {
+        val packages = linkedSetOf(
+            appContext.packageName,
+            SETTINGS_PACKAGE,
+            "com.samsung.android.dialer",
+            "com.samsung.android.emergency",
+            "com.samsung.android.incallui",
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.android.emergency",
+            "com.android.phone",
+            "com.android.server.telecom",
+            "com.android.packageinstaller",
+            "com.google.android.packageinstaller",
+            "com.samsung.android.packageinstaller"
+        )
+        defaultDialerPackage()?.let(packages::add)
+        return packages
+    }
+
+    fun allowLockTaskPackages(vararg extraPackages: String) {
+        if (!isDeviceOwner) return
+        runCatching {
+            val packages = baseLockTaskPackages()
+            packages.addAll(extraPackages.filter { it.isNotBlank() })
+            dpm.setLockTaskPackages(admin, packages.toTypedArray())
+        }.onFailure { SecureLog.w(TAG, "allowLockTaskPackages failed: ${it.message}") }
     }
 
     /** Opens only Android's connectivity panel/settings while the app is locked. */
@@ -236,19 +253,7 @@ class DevicePolicyController(context: Context) {
             Intent(Intent.ACTION_DIAL, uri),
             Intent(Intent.ACTION_CALL, uri)
         )
-        val allowlist = linkedSetOf(
-            appContext.packageName,
-            SETTINGS_PACKAGE,
-            "com.samsung.android.dialer",
-            "com.samsung.android.emergency",
-            "com.samsung.android.incallui",
-            "com.google.android.dialer",
-            "com.android.dialer",
-            "com.android.emergency",
-            "com.android.phone",
-            "com.android.server.telecom"
-        )
-        defaultDialerPackage()?.let(allowlist::add)
+        val allowlist = baseLockTaskPackages()
 
         for (intent in candidates) {
             val matches = runCatching { activity.packageManager.queryIntentActivities(intent, 0) }
@@ -257,8 +262,7 @@ class DevicePolicyController(context: Context) {
                 val info = resolveInfo.activityInfo ?: continue
                 val pkg = info.packageName ?: continue
                 allowlist.add(pkg)
-                runCatching { dpm.setLockTaskPackages(admin, allowlist.toTypedArray()) }
-                    .onFailure { SecureLog.w(TAG, "Emergency dialer allowlist update failed: ${it.message}") }
+                allowLockTaskPackages(pkg)
                 val targeted = Intent(intent).setComponent(ComponentName(pkg, info.name))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val launched = runCatching { activity.startActivity(targeted); true }
@@ -267,7 +271,7 @@ class DevicePolicyController(context: Context) {
                 if (launched) return true
             }
         }
-        runCatching { dpm.setLockTaskPackages(admin, allowlist.toTypedArray()) }
+        allowLockTaskPackages()
         val fallback = Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { activity.startActivity(fallback); true }
             .onFailure { SecureLog.w(TAG, "Emergency dialer failed: ${it.message}") }

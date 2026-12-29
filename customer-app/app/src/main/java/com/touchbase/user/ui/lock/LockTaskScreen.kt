@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -61,6 +63,8 @@ data class LockTaskUiState(
     val isCheckingUpdate: Boolean = false,
     val emergencyRelease: Boolean = false,
     val isEmergencyReleasing: Boolean = false,
+    val pendingUpdate: String? = null,
+    val updateStatus: String? = null,
     val message: String? = null
 )
 
@@ -71,9 +75,29 @@ fun LockTaskScreen(
     onEmergencyCall: () -> Unit,
     onSync: () -> Unit,
     onEmergencyRelease: () -> Unit,
-    onCheckForUpdate: () -> Unit
+    onCheckForUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onDismissUpdate: () -> Unit
 ) {
     BackHandler(enabled = true) { }
+
+    state.pendingUpdate?.let { version ->
+        AlertDialog(
+            onDismissRequest = onDismissUpdate,
+            title = { Text("Update available") },
+            text = {
+                Text(
+                    "Version $version is ready to install. Tap Install to download and update this app."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onInstallUpdate) { Text("Install") }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissUpdate) { Text("Later") }
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -205,6 +229,11 @@ fun LockTaskScreen(
                     Spacer(Modifier.size(8.dp))
                     Text(if (state.isEmergencyReleasing) "Removing management�?�" else "Emergency release", fontWeight = FontWeight.Bold)
                 }
+            }
+
+            state.updateStatus?.let {
+                Spacer(Modifier.height(16.dp))
+                Text(it, color = LockNetwork, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
 
             state.message?.let {
