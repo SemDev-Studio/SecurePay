@@ -232,6 +232,29 @@ class DeviceRepository(
             Result.success(_account.value)
         } catch (e: Exception) {
             SecureLog.e(TAG, "heartbeat failed", e)
+            if (e is HttpException && e.code() == 401 && BuildConfig.HMAC_SECRET.isNotBlank()) {
+                val globalResult = runCatching {
+                    val globalApi = com.touchbase.user.data.remote.ApiModule.provideApi(BuildConfig.HMAC_SECRET, imei)
+                    val retryTime = System.currentTimeMillis()
+                    val response = globalApi.deviceHeartbeat(mapOf("imei" to imei, "accountId" to accountId))
+                    updateServerTimeOffset(retryTime, response.serverTime)
+                    tokenManager.saveSecurityPolicy(response.securityPolicy)
+                    if (response.emergencyRelease) {
+                        tokenManager.saveEmergencyReleaseApproved(true)
+                        _emergencyRelease.value = true
+                    }
+                    if (response.enrolled && response.account != null) {
+                        val recoveredSecret = response.apiSecret.ifBlank { tokenManager.apiSecret.orEmpty() }.ifBlank { null }
+                        if (!recoveredSecret.isNullOrBlank()) {
+                            tokenManager.saveDevice(response.account.id, imei, recoveredSecret)
+                            api = com.touchbase.user.data.remote.ApiModule.provideApi(recoveredSecret, response.account.id)
+                        }
+                        runCatching { refresh() }
+                    }
+                    response
+                }
+                if (globalResult.isSuccess) return@withContext Result.success(_account.value)
+            }
             val emergency = checkEmergencyRelease().getOrDefault(false)
             if (emergency) Result.success(_account.value) else Result.failure(e)
         }

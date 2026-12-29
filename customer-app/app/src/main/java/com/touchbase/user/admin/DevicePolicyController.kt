@@ -174,9 +174,11 @@ class DevicePolicyController(context: Context) {
                 appContext.packageName,
                 SETTINGS_PACKAGE,
                 "com.samsung.android.dialer",
+                "com.samsung.android.emergency",
                 "com.samsung.android.incallui",
                 "com.google.android.dialer",
                 "com.android.dialer",
+                "com.android.emergency",
                 "com.android.phone",
                 "com.android.server.telecom"
             )
@@ -229,28 +231,46 @@ class DevicePolicyController(context: Context) {
 
     /** Opens the platform emergency dialer without granting normal phone access. */
     fun openEmergencyDialer(activity: Activity, number: String = EMERGENCY_NUMBER): Boolean {
-        val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
-        val call = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number"))
-        for (candidate in listOf(dial, call)) {
-            val matches = runCatching { activity.packageManager.queryIntentActivities(candidate, 0) }.getOrDefault(emptyList())
+        val uri = Uri.parse("tel:$number")
+        val candidates = listOf(
+            Intent(Intent.ACTION_DIAL, uri),
+            Intent(Intent.ACTION_CALL, uri)
+        )
+        val allowlist = linkedSetOf(
+            appContext.packageName,
+            SETTINGS_PACKAGE,
+            "com.samsung.android.dialer",
+            "com.samsung.android.emergency",
+            "com.samsung.android.incallui",
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.android.emergency",
+            "com.android.phone",
+            "com.android.server.telecom"
+        )
+        defaultDialerPackage()?.let(allowlist::add)
+
+        for (intent in candidates) {
+            val matches = runCatching { activity.packageManager.queryIntentActivities(intent, 0) }
+                .getOrDefault(emptyList())
             for (resolveInfo in matches) {
                 val info = resolveInfo.activityInfo ?: continue
                 val pkg = info.packageName ?: continue
-                val targeted = Intent(candidate).setComponent(ComponentName(pkg, info.name))
-                runCatching { dpm.setLockTaskPackages(admin, arrayOf(activity.packageName, pkg)) }
-                val launched = runCatching { activity.startActivity(targeted); true }.getOrDefault(false)
+                allowlist.add(pkg)
+                runCatching { dpm.setLockTaskPackages(admin, allowlist.toTypedArray()) }
+                    .onFailure { SecureLog.w(TAG, "Emergency dialer allowlist update failed: ${it.message}") }
+                val targeted = Intent(intent).setComponent(ComponentName(pkg, info.name))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val launched = runCatching { activity.startActivity(targeted); true }
+                    .onFailure { SecureLog.w(TAG, "Emergency dialer launch $pkg failed: ${it.message}") }
+                    .getOrDefault(false)
                 if (launched) return true
             }
         }
-        val fallback = runCatching { activity.startActivity(dial); true }.getOrDefault(false)
-        if (fallback) return true
-        val intent = dial
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        return runCatching {
-            activity.startActivity(intent)
-            true
-        }.onFailure { SecureLog.w(TAG, "Emergency dialer failed: ${it.message}") }
+        runCatching { dpm.setLockTaskPackages(admin, allowlist.toTypedArray()) }
+        val fallback = Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { activity.startActivity(fallback); true }
+            .onFailure { SecureLog.w(TAG, "Emergency dialer failed: ${it.message}") }
             .getOrDefault(false)
     }
 
